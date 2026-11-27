@@ -140,8 +140,26 @@
     if (v && !v.fim && v.x >= 0 && v.x < N) { x.fillStyle = '#c8423a'; x.fillRect((v.x - 1) * px, (v.y - 1) * px, 4 * px, 4 * px); }
     return G.Regioes ? G.Regioes.mapaInfo(S) : { W: N, visto: 0, conhecidas: [], gen: 1 };
   };
+  // 0.48: a textura de uma peça quadrada (capim e água do PixelLab), em pixels prontos para o chão
+  const texCache = {};
+  function texData(k) {
+    if (texCache[k]) return texCache[k];
+    const im = R.ia && R.ia(k);
+    if (!im) return null;
+    const [c, x] = A.mk(im.width, im.height);
+    x.drawImage(im, 0, 0);
+    return (texCache[k] = { w: im.width, h: im.height, d: new Uint32Array(x.getImageData(0, 0, im.width, im.height).data.buffer) });
+  }
+  // escurece ou clareia um pixel empacotado
+  function mulPx(c, f, sat) {
+    let r = (c & 255) * f, g = ((c >> 8) & 255) * f, b = ((c >> 16) & 255) * f;
+    if (sat !== undefined) { const L = r * 0.3 + g * 0.59 + b * 0.11; r = L + (r - L) * sat + 6 * (1 - sat); g = L + (g - L) * sat; b = L + (b - L) * sat - 4 * (1 - sat); }   // menos saturado e um tico mais quente
+    r = Math.max(0, Math.min(255, r)) | 0; g = Math.max(0, Math.min(255, g)) | 0; b = Math.max(0, Math.min(255, b)) | 0;
+    return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+  }
   function renderChunk(w, cx, cy, season) {
     if (!PAL) buildPal();
+    const texC = A.visual === 'novo' && season < 3 ? texData('capim') : null, texA = A.visual === 'novo' && season < 3 ? texData('agua') : null;
     const [c, x] = A.mk(CPX, CPX);
     const img = x.createImageData(CPX, CPX);
     const buf = new Uint32Array(img.data.buffer);
@@ -205,6 +223,7 @@
             } else col = n2 ? tones[2] : tones[1];
             // ondinhas: traços curtos e desencontrados, em vez de pontos soltos
             if (!n2 && (wy + ((wx >> 3) & 1) * 3) % 6 === 0 && G.hash2(wx >> 2, wy, seed + 13) < 0.3) col = tones[2];
+            if (texA && !n2 && tones === pal[t]) { const tp = texA.d[((wy & (texA.h - 1)) * texA.w) + (wx & (texA.w - 1))]; col = mulPx(tp, t === T.DEEP ? (E[k] < 0.2 ? 0.55 : E[k] < 0.27 ? 0.68 : 0.82) : 1); }   // 0.48: a água do PixelLab
           }
         } else {
           // manchas grandes de tom, com a borda em pontilhado ordenado (a trama de quem desenha pixel, não ruído)
@@ -216,6 +235,10 @@
           const th = (t === T.HILL || t === T.MOUNTAIN) ? 0.018 : 0.042;
           if (dE > th) tone = Math.min(2, tone + 1); else if (dE < -th) tone = Math.max(0, tone - 1);
           col = tones[tone];
+          if (texC && (t === T.GRASS || t === T.HILL || t === T.FOREST) && tones === pal[t]) {   // 0.48: o capim do PixelLab
+            const tp = texC.d[((wy & (texC.h - 1)) * texC.w) + (wx & (texC.w - 1))];
+            col = mulPx(tp, (tone === 0 ? 0.8 : tone === 2 ? 0.98 : 0.89) * (t === T.FOREST ? 0.74 : t === T.HILL ? 1.04 : 1) * (season === 2 ? 0.95 : 1), 0.72);
+          }
           const nearW = IS_WATER[types[k - 1]] || IS_WATER[types[k + 1]] || IS_WATER[types[k - M]] || IS_WATER[types[k + M]];
           if (nearW) col = wet;
         }
@@ -1183,9 +1206,37 @@
     ctx.drawImage(img, 0, 0, img.width, cut, X(wx + dx), Y(wy), w, Y(wy + cut) - Y(wy));
     ctx.drawImage(img, 0, cut, img.width, trunk, X(wx), Y(wy + cut), w, Y(wy + img.height) - Y(wy + cut));
   }
+  // 0.48: as peças desenhadas no Gemini (js/arte-ia.js). Carregam na primeira vez; quando chegam, o chão é refeito
+  const iaImg = {};
+  function ia(k) {
+    const src = G.ARTE_IA && G.ARTE_IA[k];
+    if (!src) return null;
+    let im = iaImg[k];
+    if (!im) { im = new Image(); im.onload = () => R.invalidate(); im.src = src; iaImg[k] = im; }
+    return im.complete && im.naturalWidth ? im : null;
+  }
+  R.ia = ia;
+  // a peça nova de cada coisa do mapa (null: a de sempre). Na neve, ainda a de sempre
+  const ARV_IA = [['carvalho', 'carvalho', 'cerejeira', 'carvalho', 'frutifera', 'carvalho', 'carvalho'], ['carvalho', 'carvalho', 'frutifera', 'carvalho', 'carvalho', 'carvalho', 'carvalho'], ['bordo', 'carvalho', 'bordo', 'carvalho', 'carvalho', 'bordo', 'carvalho']];
+  function objIa(o, season, now) {
+    if (A.visual !== 'novo' || season >= 3) return false;
+    const bx = o.x * TS, by = o.y * TS;
+    let k = null, trunk = 0;
+    if (o.k === 'tree' && o.sp !== 'mangue') { k = o.sp === 'arau' ? 'pinheiro' : ARV_IA[season][(o.id * 3 + o.v) % 7]; trunk = 9; }
+    else if (o.k === 'bush' && !o.holy && o.sp !== 'cacto') k = o.fruit > 0 ? 'amoreira' : 'moita';
+    else if (o.k === 'rock' && !o.sal && !o.ouro) k = o.big ? 'pedra' : 'pedrinhas';
+    else if (o.k === 'stump' && !((o.regrow || 0) >= C.TREE_REGROW_DAYS / 3)) k = 'toco';
+    if (!k) return false;
+    const im = ia(k);
+    if (!im) return false;
+    const x = bx + 8 - im.width / 2, y = by + 15 - im.height;
+    if (trunk) blitTree(im, x, y, trunk, swayOf(o, now || 0)); else blit(im, x, y);
+    return true;
+  }
   function drawObj(o, season, snow, tiny, st, now) {
     const bx = o.x * TS, by = o.y * TS;
     const S = A.spr;
+    if (!tiny && objIa(o, season, now)) return;   // 0.48
     switch (o.k) {
       case 'tree': {
         const arau = o.sp === 'arau', dx = tiny ? 0 : swayOf(o, now || 0);
