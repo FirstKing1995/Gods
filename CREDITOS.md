@@ -30,3 +30,11 @@ todas **CC0 (domínio público)**: livres para uso comercial, sem obrigação de
   Gerados por programa próprio do autor (Pixel VFX Studio), sem arte de terceiros; o kit de desenho que ele usa
   (pixelfx, de Patch e Hugo Duprez, licença MIT) não vem junto, só é creditado. O pacote original e a licença
   ficam fora do jogo, em `GODS/pacotes/pvfx-foundry`; `tools/efeitos.js` escolhe e embute os 23 efeitos usados.
+
+## Arte gerada por IA (0.48), em `js/arte-ia.js`
+Para vender (Steam e outras lojas pedem que se declare conteúdo gerado por IA): a partir da 0.48, parte da arte foi
+gerada com IA nas contas do autor e depois reduzida e ajustada por script.
+- **Gemini (Google, conta Plus do autor):** a folha de natureza (árvores, arbustos, pedras, toco, flores, taboa,
+  vitórias-régias, cogumelos). Original em `GODS/arte-ia/brutos/gods_natureza1.png`; recorte em `GODS/arte-ia/tools/recorta.py`.
+- **PixelLab (conta do autor):** o piso de capim e água (tileset `dece73ea-8624-4684-881d-2d3dddd185a4`), usado como textura do chão.
+O pedido de cada imagem fica anotado em `GODS/arte-ia/PEDIDOS.md`.
