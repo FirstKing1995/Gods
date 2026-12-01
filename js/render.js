@@ -1546,7 +1546,9 @@
   // 0.49: as obras desenhadas no Gemini (visual novo, só a obra pronta; em obra, o andaime de sempre). A peça fica no
   // meio do terreno, com a base na beira de baixo; as de fogo soltam um fio de fumaça
   const OBRA_IA = { moquem: 1, jirau: 1, forno: 1, armazem: 1, marcenaria: 1, tecelagem: 1, ferraria: 1, mina: 1, estatua: 1, taberna: 1, torremagia: 1, guilda: 1,
-    templo: 1, escola: 1, biblioteca: 1, hospital: 1, guarda: 1, brigada: 1, mercado: 1, moinho: 1, castelo: 1, torre: 1, imprensa: 1, muralha: 1 };
+    templo: 1, escola: 1, biblioteca: 1, hospital: 1, guarda: 1, brigada: 1, mercado: 1, moinho: 1, castelo: 1, torre: 1, imprensa: 1, muralha: 1,
+    observatorio: 1, fabrica: 1, estacao: 1, usina: 1, universidade: 1, hospitalgeral: 1, arsenal: 1, garagem: 1, radio: 1, televisao: 1,
+    centrodados: 1, robotica: 1, foguete: 1, mente: 1, bonde: 1 };   // 0.49.2: as obras das eras modernas
   const FUMACA_IA = { moquem: 0.5, forno: 0.35, ferraria: 0.3 };
   function obraIa(S, b) {
     if (A.visual !== 'novo' || !b.built || !OBRA_IA[b.type] || !R.ia) return false;
@@ -1685,6 +1687,7 @@
     const frame = a.path ? 1 + (Math.floor(a.walk * 4) % 2) : 0;
     const sh = A.spr[d.w >= 16 ? 'midShadow' : 'shadow'];
     blit(sh, wx - sh.width / 2, wy + 1);
+    { const f = bichoIa('c_' + key); if (f) { poeBicho(f, frame, side, wx, wy); return; } }   // 0.49.2
     const alt = a.id % 3 === 0 && key !== 'galo' && key !== 'pinto' && key !== 'carneiro';
     ctx.drawImage(A.criaSheet(key, alt), frame * d.w, side * d.h, d.w, d.h, Math.round((wx - d.w / 2) * sc + ox), Math.round((wy + 3 - d.h) * sc + oy), Math.round(d.w * sc), Math.round(d.h * sc));
   }
@@ -1828,7 +1831,9 @@
     const moving = !!e.path, frame = moving ? 1 + (Math.floor(e.walk * 4) % 2) : 0;
     const sh = A.spr[SHADOW[sp] || 'shadow'];
     blit(sh, wx - sh.width / 2, wy + 1);
-    ctx.drawImage(A.beastSheet(sp, e.big), frame * d.w, side * d.h, d.w, d.h, Math.round((wx - d.w / 2) * sc + ox), Math.round((wy + 3 - d.h) * sc + oy), Math.round(d.w * sc), Math.round(d.h * sc));
+    const fI = sp !== 'criatura' && !e.big ? bichoIa('b_' + sp) : null;   // 0.49.2
+    if (fI) poeBicho(fI, frame, side, wx, wy);
+    else ctx.drawImage(A.beastSheet(sp, e.big), frame * d.w, side * d.h, d.w, d.h, Math.round((wx - d.w / 2) * sc + ox), Math.round((wy + 3 - d.h) * sc + oy), Math.round(d.w * sc), Math.round(d.h * sc));
     if (sp === 'criatura' && Math.random() < 0.015) spawn({ x: wx + (Math.random() - 0.5) * 10, y: wy - 6, vx: 0, vy: -6, g: 0, life: 1, col: '#fee761' });   // o bicho de Deus brilha (Etapa 11)
     if (e.state === 'investida') bang(wx, wy + 3 - d.h - 2, now);   // vem para cima: um "!" vermelho
   }
@@ -1839,6 +1844,28 @@
     rect(wx, wy - 6 + b, 1, 3, '#e43b44'); rect(wx, wy + b, 1, 1, '#e43b44');
   }
   // capivaras (e a abatida, deitada)
+  // 0.49.2: os bichos da arte nova (Gemini), de lado: 3 quadros (parado e dois passos, sobe um pixel e alterna as
+  // patas) por 2 lados (o de baixo, espelhado). Desenhados com o pé no mesmo ponto dos antigos
+  const folhaBicho = {};
+  function bichoIa(k) {
+    if (A.visual !== 'novo' || !R.ia) return null;
+    if (folhaBicho[k] !== undefined) return folhaBicho[k];
+    const im = R.ia(k);
+    if (!im) return null;
+    const fw = im.width + 2, fh = im.height + 1;
+    const [cv, x] = A.mk(fw * 3, fh * 2);
+    for (let s = 0; s < 2; s++) for (let f = 0; f < 3; f++) {
+      const oy = s * fh + fh - im.height - (f ? 1 : 0);
+      x.save();
+      if (s) { x.translate(f * fw + fw, 0); x.scale(-1, 1); x.drawImage(im, 1, oy); } else x.drawImage(im, f * fw + 1, oy);
+      x.restore();
+      if (f) { const lx = f * fw + (f === 1 ? 0 : fw >> 1), ly = s * fh + fh - 4, w2 = fw >> 1, part = x.getImageData(lx, ly, w2, 3); x.clearRect(lx, ly, w2, 4); x.putImageData(part, lx, ly + 1); }
+    }
+    return (folhaBicho[k] = { img: cv, fw, fh });
+  }
+  function poeBicho(f, frame, side, wx, wy) {
+    ctx.drawImage(f.img, frame * f.fw, side * f.fh, f.fw, f.fh, Math.round((wx - f.fw / 2) * sc + ox), Math.round((wy + 3 - f.fh) * sc + oy), Math.round(f.fw * sc), Math.round(f.fh * sc));
+  }
   function drawCapi(e, x, y) {
     const wx = x * TS, wy = y * TS;
     if (e.state === 'morta') { blit(A.capiDead(), wx - 7, wy - 5); return; }
@@ -1846,6 +1873,7 @@
     const moving = !!e.path;
     const frame = moving ? 1 + (Math.floor(e.walk * 4) % 2) : 0;
     blit(A.spr.shadow, wx - 5, wy + 1);
+    { const f = bichoIa('b_capivara'); if (f) { poeBicho(f, frame, e.dir ? 1 : 0, wx, wy); return; } }   // 0.49.2
     ctx.drawImage(sh, frame * fw, e.dir * fh, fw, fh, Math.round((wx - fw / 2) * sc + ox), Math.round((wy - 6) * sc + oy), Math.round(fw * sc), Math.round(fh * sc));
   }
   // lança no ar: 0,3 s de voo, em arco; a flecha (Etapa 8) vai reta e mais rápida, com as penas vermelhas

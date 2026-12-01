@@ -41,5 +41,7 @@ gerada com IA nas contas do autor e depois reduzida e ajustada por script.
   couro, iurta, oca, cabana, casas e sobrado) e duas folhas de obras (moquém, forno, armazém, oficinas, templo, escola,
   mercado, castelo e outras). Originais em `GODS/arte-ia/brutos/gods_acampamento1.png`, `gods_povo1-3.png`,
   `gods_casas1.png` e `gods_obras1-2.png`. A neve do inverno é feita por código em cima dessa arte.
+- **Gemini, na 0.49.2:** as obras das eras modernas e os bichos (do mato e de criação). Originais em
+  `GODS/arte-ia/brutos/gods_obras3.png` e `gods_bichos1.png`.
 - **PixelLab (conta do autor):** o piso de capim e água (tileset `dece73ea-8624-4684-881d-2d3dddd185a4`), usado como textura do chão.
 O pedido de cada imagem fica anotado em `GODS/arte-ia/PEDIDOS.md`.
