@@ -415,6 +415,10 @@
     off.addEventListener('change', () => { if (!S) return; S.opts = S.opts || {}; S.opts.offline = +off.value; UI.toast('Com o jogo fechado: ' + C.OFFLINE_RATE_NAMES[+off.value] + '.'); });
     $('#menu-save').addEventListener('click', () => { UI.hooks.save(); });
     $('#guia-ir').addEventListener('click', () => UI.guiaIr());   // 0.43
+    { const cb = $('#menu-tilt'), liga = (on) => { $('#tilt-a').hidden = !on; $('#tilt-b').hidden = !on; };   // 0.49: o efeito miniatura
+      let on = false; try { on = localStorage.getItem('gods.tilt') === '1'; } catch (e) { /* sem guardar */ }
+      cb.checked = on; liga(on);
+      cb.addEventListener('change', () => { liga(cb.checked); try { localStorage.setItem('gods.tilt', cb.checked ? '1' : '0'); } catch (e) { /* sem guardar */ } }); }
     $('#guia-x').addEventListener('click', () => UI.guiaFecha());
     // o tom do mundo (0.12; antes, a chave das noites picantes): leve, picante ou adulto. Sempre só entre adultos
     // 0.42: o visual (fica neste aparelho)

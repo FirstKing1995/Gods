@@ -140,6 +140,56 @@
     if (v && !v.fim && v.x >= 0 && v.x < N) { x.fillStyle = '#c8423a'; x.fillRect((v.x - 1) * px, (v.y - 1) * px, 4 * px, 4 * px); }
     return G.Regioes ? G.Regioes.mapaInfo(S) : { W: N, visto: 0, conhecidas: [], gen: 1 };
   };
+  // 0.49: o inverno feito da arte de verão (a técnica do vídeo do Kimo): cada pixel de cada peça ganha um estágio, e
+  // fica branco quando a nevasca passa dele. Os pixels de cima de cada forma (copa, telhado, topo da pedra) vêm
+  // primeiro; o resto depois, com um sorteio por pixel. O passo vai de 0 (nada) a 8 (tudo o que pega neve): cresce nos
+  // primeiros dias de inverno, fica, e derrete nos primeiros da primavera. Tudo ganha um tom frio junto
+  let neveStep = 0;
+  function neveDe(ck) {
+    const d = ck.dos || 1;
+    if (ck.season === 3) return Math.min(8, Math.round(d * 8 / 6));
+    if (ck.season === 0 && d <= 4) return Math.max(0, 8 - d * 2);
+    return 0;
+  }
+  R.neveDe = neveDe;
+  const neveCache = new Map(), estagios = new Map();
+  function nevar(im) {
+    if (!neveStep || !im) return im;
+    const k = im.src + '|' + neveStep;
+    let c = neveCache.get(k);
+    if (c) return c;
+    const w = im.width, h = im.height;
+    let est = estagios.get(im.src);
+    const [cv, x] = A.mk(w, h);
+    x.drawImage(im, 0, 0);
+    const data = x.getImageData(0, 0, w, h), d = data.data;
+    if (!est) {
+      est = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) {
+        const o = (y * w + i) * 4;
+        if (!d[o + 3]) { est[y * w + i] = 9; continue; }
+        const lum = d[o] * 0.3 + d[o + 1] * 0.59 + d[o + 2] * 0.11;
+        const vazio = (yy) => yy < 0 || !d[(yy * w + i) * 4 + 3];
+        if (lum < 55) { est[y * w + i] = 9; continue; }   // o contorno escuro não pega neve
+        // a altura dentro da forma: o primeiro pixel abaixo do contorno de cima é o mais exposto
+        let s = vazio(y - 2) ? 0.02 : vazio(y - 3) ? 0.22 : vazio(y - 4) ? 0.45 : 0.8;
+        s += G.hash2(i, y, w * 31 + h) * 0.45;
+        est[y * w + i] = s;
+      }
+      estagios.set(im.src, est);
+    }
+    const lim = neveStep / 8 * 0.92, frio = 0.22 * neveStep / 8;   // no máximo, o alto das formas e manchas: o verde aparece entre a neve
+    for (let p = 0; p < w * h; p++) {
+      const o = p * 4;
+      if (!d[o + 3]) continue;
+      if (est[p] < lim) { const v = 232 + Math.round(G.hash2(p, 7, w) * 18); d[o] = v - 8; d[o + 1] = v - 2; d[o + 2] = Math.min(255, v + 10); }
+      else { d[o] = d[o] * (1 - frio) + 150 * frio; d[o + 1] = d[o + 1] * (1 - frio) + 170 * frio; d[o + 2] = d[o + 2] * (1 - frio) + 205 * frio; }
+    }
+    x.putImageData(data, 0, 0);
+    neveCache.set(k, cv);
+    if (neveCache.size > 600) neveCache.clear();
+    return cv;
+  }
   // 0.48: a textura de uma peça quadrada (capim e água do PixelLab), em pixels prontos para o chão
   const texCache = {};
   function texData(k) {
@@ -159,7 +209,8 @@
   }
   function renderChunk(w, cx, cy, season) {
     if (!PAL) buildPal();
-    const texC = A.visual === 'novo' && season < 3 ? texData('capim') : null, texA = A.visual === 'novo' && season < 3 ? texData('agua') : null;
+    const texC = A.visual === 'novo' ? texData('capim') : null, texA = A.visual === 'novo' ? texData('agua') : null;
+    const nv = A.visual === 'novo' ? neveStep / 8 : 0, palV = nv ? PAL[1] : null;   // 0.49: no inverno, o chão de verão com neve
     const [c, x] = A.mk(CPX, CPX);
     const img = x.createImageData(CPX, CPX);
     const buf = new Uint32Array(img.data.buffer);
@@ -223,7 +274,13 @@
             } else col = n2 ? tones[2] : tones[1];
             // ondinhas: traços curtos e desencontrados, em vez de pontos soltos
             if (!n2 && (wy + ((wx >> 3) & 1) * 3) % 6 === 0 && G.hash2(wx >> 2, wy, seed + 13) < 0.3) col = tones[2];
-            if (texA && !n2 && tones === pal[t]) { const tp = texA.d[((wy & (texA.h - 1)) * texA.w) + (wx & (texA.w - 1))]; col = mulPx(tp, t === T.DEEP ? (E[k] < 0.2 ? 0.55 : E[k] < 0.27 ? 0.68 : 0.82) : 1); }   // 0.48: a água do PixelLab
+            if (nv && texA) {   // 0.49: o gelo cresce da margem: quanto mais inverno, mais longe da terra
+              let dd = 99;
+              for (let r = 1; r <= 14 && dd === 99; r++) if (!IS_WATER[types[k - Math.min(r, i)]] || !IS_WATER[types[k + Math.min(r, M - 1 - i)]] || !IS_WATER[types[k - Math.min(r, j) * M]] || !IS_WATER[types[k + Math.min(r, M - 1 - j) * M]]) dd = r;
+              const tp = texA.d[((wy & (texA.h - 1)) * texA.w) + (wx & (texA.w - 1))];
+              if (dd <= nv * 14 + (G.hash2(wx, wy, seed + 5) - 0.5) * 2) col = mulPx(pack('#d6e6f0'), 0.92 + G.hash2(wx >> 1, wy >> 1, seed) * 0.1);
+              else col = mulPx(tp, t === T.DEEP ? 0.6 : 0.85, 0.6);
+            } else if (texA && !n2 && tones === pal[t]) { const tp = texA.d[((wy & (texA.h - 1)) * texA.w) + (wx & (texA.w - 1))]; col = mulPx(tp, t === T.DEEP ? (E[k] < 0.2 ? 0.55 : E[k] < 0.27 ? 0.68 : 0.82) : 1); }   // 0.48: a água do PixelLab
           }
         } else {
           // manchas grandes de tom, com a borda em pontilhado ordenado (a trama de quem desenha pixel, não ruído)
@@ -235,7 +292,11 @@
           const th = (t === T.HILL || t === T.MOUNTAIN) ? 0.018 : 0.042;
           if (dE > th) tone = Math.min(2, tone + 1); else if (dE < -th) tone = Math.max(0, tone - 1);
           col = tones[tone];
-          if (texC && (t === T.GRASS || t === T.HILL || t === T.FOREST) && tones === pal[t]) {   // 0.48: o capim do PixelLab
+          if (nv && texC && (t === T.GRASS || t === T.HILL || t === T.FOREST || t === T.DRY)) {   // 0.49: o capim branqueia em manchas
+            const st = vnoise(wx, wy, 3, seed + 77) * 0.55 + G.hash2(wx, wy, seed + 79) * 0.45 + (t === T.FOREST ? 0.15 : 0);
+            if (st < nv * 1.05) { const v = tone === 0 ? 0.9 : tone === 2 ? 1 : 0.95; col = mulPx(pack('#eef3f8'), v); }
+            else { const tp = texC.d[((wy & (texC.h - 1)) * texC.w) + (wx & (texC.w - 1))]; col = mulPx(tp, 0.78 * (t === T.FOREST ? 0.78 : 1), 0.45); }
+          } else if (texC && (t === T.GRASS || t === T.HILL || t === T.FOREST) && tones === pal[t]) {   // 0.48: o capim do PixelLab
             const tp = texC.d[((wy & (texC.h - 1)) * texC.w) + (wx & (texC.w - 1))];
             col = mulPx(tp, (tone === 0 ? 0.8 : tone === 2 ? 0.98 : 0.89) * (t === T.FOREST ? 0.74 : t === T.HILL ? 1.04 : 1) * (season === 2 ? 0.95 : 1), 0.72);
           }
@@ -629,7 +690,8 @@
     const season = S ? S.ck.season : 0;
     const Nw = G.Narr;
     wind = !S ? 1 : Nw && (Nw.is(S, 'tempestade') || Nw.is(S, 'nevasca')) ? 2.4 : S.precip ? 1.5 : season === 2 ? 1.2 : 1;
-    const key = w.seed + ':' + season;
+    neveStep = S && A.visual === 'novo' ? neveDe(S.ck) : 0;   // 0.49
+    const key = w.seed + ':' + season + ':' + neveStep;
     if (key !== chunkKey) { chunks.clear(); chunkKey = key; }
     ox = Math.round(W / 2 - cam.x * sc); oy = Math.round(H / 2 - cam.y * sc);
     { const tr = tremorAgora(now); if (tr > 0.3) { ox += Math.round((Math.random() * 2 - 1) * tr * dpr); oy += Math.round((Math.random() * 2 - 1) * tr * dpr); } }   // 0.42
@@ -858,6 +920,7 @@
     }
     // noite
     if (S) {
+      if (A.visual === 'novo') drawRaios(S, now);   // 0.49
       drawLight(S, now);
       if ((S.narr && S.narr.ents.length) || S.fauna) drawEyes(S, alpha);
       drawWeather(S, dt);
@@ -936,6 +999,42 @@
         if (Math.abs(topo) > 1) rect(x + topo, by - alto - 1, 1, 1, det.tip);
       }
     }
+  }
+
+  // ---------- 0.49: raios de sol ----------
+  // No começo da manhã e no fim da tarde, faixas de luz em diagonal atravessam a tela (de manhã vêm da esquerda, à
+  // tarde da direita), com poeira dourada flutuando dentro delas. Presas ao mundo: andam junto com a câmera. Sem sol
+  // (chuva, neve caindo, noite), nada
+  const poeira = [];
+  function drawRaios(S, now) {
+    const h = S.ck.hour;
+    const manha = h >= 6 && h < 9.5 ? Math.sin((h - 6) / 3.5 * Math.PI) : 0, tarde = h >= 15.5 && h < 18.8 ? Math.sin((h - 15.5) / 3.3 * Math.PI) : 0;
+    const forca = Math.max(manha, tarde) * (S.precip ? 0 : 1);
+    if (forca <= 0.02) return;
+    const daDir = tarde > manha, cor = daDir ? '255,176,92' : '255,232,170', inc = (daDir ? -1 : 1) * H * 0.55;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const passo = 260 * dpr, larg = [70, 30, 110, 45, 55], base = Math.floor((-ox) / passo) - 2;
+    for (let k = base; k < base + Math.ceil(W / passo) + 5; k++) {
+      const hk = G.hash2(k, 3, 17), w = larg[(k % 5 + 5) % 5] * dpr * (0.7 + hk * 0.6), x0 = k * passo + ox + hk * 80 * dpr;
+      const pulsa = 0.75 + 0.25 * Math.sin(now / 2600 + k * 1.7);
+      const a = 0.15 * forca * pulsa * (0.6 + hk * 0.6);
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, 'rgba(' + cor + ',' + a.toFixed(3) + ')'); g.addColorStop(0.75, 'rgba(' + cor + ',' + (a * 0.35).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + cor + ',0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0 + w, 0); ctx.lineTo(x0 + w + inc, H); ctx.lineTo(x0 + inc, H); ctx.closePath(); ctx.fill();
+    }
+    // a poeira que brilha na luz
+    if (poeira.length < 46 * forca && Math.random() < 0.5) poeira.push({ x: Math.random() * W - ox, y: Math.random() * H - oy, t0: now, vida: 3000 + Math.random() * 3000, fase: Math.random() * 6 });
+    ctx.fillStyle = 'rgba(' + cor + ',1)';
+    for (let i = poeira.length - 1; i >= 0; i--) {
+      const p = poeira[i], t = (now - p.t0) / p.vida;
+      if (t >= 1) { poeira.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.sin(t * Math.PI) * 0.55 * forca;
+      const s = Math.max(1, Math.round(sc * 0.7));
+      ctx.fillRect(Math.round(p.x + ox + Math.sin(now / 900 + p.fase) * 6 * dpr), Math.round(p.y + oy - t * 18 * dpr), s, s);
+    }
+    ctx.restore();
   }
 
   // ---------- 0.42: sombras do sol ----------
@@ -1219,7 +1318,8 @@
   // a peça nova de cada coisa do mapa (null: a de sempre). Na neve, ainda a de sempre
   const ARV_IA = [['carvalho', 'carvalho', 'cerejeira', 'carvalho', 'frutifera', 'carvalho', 'carvalho'], ['carvalho', 'carvalho', 'frutifera', 'carvalho', 'carvalho', 'carvalho', 'carvalho'], ['bordo', 'carvalho', 'bordo', 'carvalho', 'carvalho', 'bordo', 'carvalho']];
   function objIa(o, season, now) {
-    if (A.visual !== 'novo' || season >= 3) return false;
+    if (A.visual !== 'novo') return false;
+    if (season >= 3) season = 1;   // 0.49: no inverno, a árvore de verão com neve por cima
     const bx = o.x * TS, by = o.y * TS;
     let k = null, trunk = 0;
     if (o.k === 'tree' && o.sp !== 'mangue') { k = o.sp === 'arau' ? 'pinheiro' : ARV_IA[season][(o.id * 3 + o.v) % 7]; trunk = 9; }
@@ -1227,7 +1327,7 @@
     else if (o.k === 'rock' && !o.sal && !o.ouro) k = o.big ? 'pedra' : 'pedrinhas';
     else if (o.k === 'stump' && !((o.regrow || 0) >= C.TREE_REGROW_DAYS / 3)) k = 'toco';
     if (!k) return false;
-    const im = ia(k);
+    const im = nevar(ia(k));
     if (!im) return false;
     const x = bx + 8 - im.width / 2, y = by + 15 - im.height;
     if (trunk) blitTree(im, x, y, trunk, swayOf(o, now || 0)); else blit(im, x, y);
@@ -1288,7 +1388,26 @@
     }
   }
 
+  // 0.49 (visual novo): o estoque do começo é um acampamento, não um tapete quadrado. Uma esteira redonda e, em volta,
+  // o que o povo guardou: a lenha cresce em três tamanhos, as pedras em dois, e cada cesto, pote, couro ou varal só
+  // aparece quando há o que pôr nele. Peças do Gemini (arte-ia/pecas/acampamento)
+  function campIa(S) {
+    if (A.visual !== 'novo' || !R.ia || !R.ia('esteira')) return false;
+    const x = S.camp.x * TS, y = S.camp.y * TS, st = S.stock;
+    const poe = (k, cx, by) => { const im = nevar(R.ia(k)); if (im) blit(im, x + cx - im.width / 2, y + by - im.height); };
+    poe('esteira', 16, 27);
+    if (st.madeira > 0) poe(st.madeira >= 60 ? 'lenha3' : st.madeira >= 20 ? 'lenha2' : 'lenha1', 6, 16);
+    if (st.pedra > 0) poe(st.pedra >= 30 ? 'pedras2' : 'pedras1', 26, 16);
+    if ((st.agua || 0) > 0) poe('potes', 16, 17);
+    if ((st.frutas || 0) > 0) poe('cesto_frutas', 8, 31);
+    if ((st.peixe || 0) + (st.carne || 0) > 0) poe('cesto_peixe', 24, 31);
+    if ((st.couro || 0) > 0) poe('couros', -6, 28);
+    if ((st.feijao || 0) + (st.milho || 0) + (st.mandioca || 0) + (st.abobora || 0) > 0) poe('cesto_graos', 38, 31);
+    if ((st.seca || 0) + (st.defumado || 0) > 0) poe('varal_peixe', 40, 20);
+    return true;
+  }
   function drawCamp(S) {
+    if (campIa(S)) return;   // 0.49
     const x = S.camp.x * TS, y = S.camp.y * TS;
     blit(A.spr.mat, x, y);
     const st = S.stock, it = A.spr.item;
@@ -1361,6 +1480,18 @@
   // o halo do escolhido, pela cor do poder (0.27: os cinco novos)
   const HALO = { cura: '#9be070', palavra: '#ffffff', luz: '#fee761', colheita: '#d8c040', caca: '#e4a672', paz: '#9fd8ff', sabedoria: '#c8a8ff', forca: '#f77622' };
   // a figura da obra no nível dela (Etapa 7): casas, oficinas, armazém
+  // 0.49: a moradia de cada forma (visual novo), da folha de casas do Gemini. null: a de sempre
+  const CASA_IA = ['', 'cabana', 'casa_enxaimel', 'casa_caiada', 'sobrado', 'casa_tijolo', 'casa_varanda', 'predio'];
+  const KIND_IA = { oca: 'oca', barro: 'cabana', pedra: 'casa_caiada' };
+  function casaImgIa(b, lv, kind) {
+    if (A.visual !== 'novo' || !R.ia) return null;
+    const f = G.Eras && G.Eras.formaCasa ? G.Eras.formaCasa(b.era || 0) : 0;
+    let k;
+    if (f >= 2 || (f === 1 && !(lv >= 3 && kind))) k = CASA_IA[f];
+    else if (lv >= 3 && kind) k = KIND_IA[kind] || null;
+    else k = lv >= 2 ? 'iurta' : (b.id % 2 ? 'barraca_couro' : 'tenda');
+    return k ? nevar(R.ia(k)) : null;
+  }
   const tentCache = [];
   function tentVar(id) { const v = (id * 7 + 3) % A.TENT_N; return tentCache[v] || (tentCache[v] = A.tentV(v)); }
   function houseImg(d) { const S2 = A.spr; return d.lv >= 3 && d.kind ? S2.house[d.kind] : S2.house[d.lv >= 2 ? 2 : 1]; }
@@ -1388,8 +1519,26 @@
       if (Math.random() < 0.03) spawn({ x: bx + Math.random() * w, y: by + 8 + Math.random() * 16, vx: (Math.random() - 0.5) * 4, vy: -5, g: 0, life: 1.2, col: 'smoke' });
     }
   }
+  // 0.49: as obras desenhadas no Gemini (visual novo, só a obra pronta; em obra, o andaime de sempre). A peça fica no
+  // meio do terreno, com a base na beira de baixo; as de fogo soltam um fio de fumaça
+  const OBRA_IA = { moquem: 1, jirau: 1, forno: 1, armazem: 1, marcenaria: 1, tecelagem: 1, ferraria: 1, mina: 1, estatua: 1, taberna: 1, torremagia: 1, guilda: 1,
+    templo: 1, escola: 1, biblioteca: 1, hospital: 1, guarda: 1, brigada: 1, mercado: 1, moinho: 1, castelo: 1, torre: 1, imprensa: 1, muralha: 1 };
+  const FUMACA_IA = { moquem: 0.5, forno: 0.35, ferraria: 0.3 };
+  function obraIa(S, b) {
+    if (A.visual !== 'novo' || !b.built || !OBRA_IA[b.type] || !R.ia) return false;
+    const im = nevar(R.ia(b.type));
+    if (!im) return false;
+    const bx = b.x * TS, by = b.y * TS, x = bx + b.w * TS / 2 - im.width / 2, y = by + b.h * TS + 1 - im.height;
+    const era0 = eraObra; eraObra = 0;
+    blit(im, x, y);
+    eraObra = era0;
+    const fum = FUMACA_IA[b.type];
+    if (fum && Math.random() < 0.06) spawn({ x: x + im.width * fum + (Math.random() - 0.5) * 3, y: y + 2, vx: (Math.random() - 0.5) * 3, vy: -7, g: 0, life: 2.2, col: 'smoke' });
+    return true;
+  }
   function drawBuilding0(S, b, now, row, part) {
     const S2 = A.spr, bx = b.x * TS, by = b.y * TS;
+    if (row === undefined && part === undefined && obraIa(S, b)) return;   // 0.49
     const ghost = !b.built, d = G.Sim.def(b), lv = d.lv || 1;
     if (b.type === 'roca') {
       // Etapa 10: uma fileira das plantas (a terra fica no chão, em drawGround); a entrada sem fileira só desenha a obra
@@ -1430,11 +1579,12 @@
         blit(icon, bx + 16 - icon.width / 2, top - 12 + bob, 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(now / 400)));
       }
     } else {
-      const nova = casaImg(b, lv, d.kind), img = nova || (A.visual === 'novo' && lv < 2 && b.type === 'barraca' ? tentVar(b.id) : houseImg(d));   // 0.42: barracas variadas
-      if (nova) eraObra = 0;
+      const casaIa = b.type === 'barraca' ? casaImgIa(b, lv, d.kind) : null;   // 0.49: a casa desenhada no Gemini
+      const nova = casaIa ? null : casaImg(b, lv, d.kind), img = casaIa || nova || (A.visual === 'novo' && lv < 2 && b.type === 'barraca' ? tentVar(b.id) : houseImg(d));   // 0.42: barracas variadas
+      if (nova || casaIa) eraObra = 0;
       const top = by + 31 - img.height;
       blit(S2.bigShadow, bx + 5, by + 26, ghost ? 0.4 : undefined);
-      blit(img, bx, top, ghost ? 0.45 : undefined);
+      blit(img, casaIa ? bx + 16 - img.width / 2 : bx, top, ghost ? 0.45 : undefined);
       if (A.visual === 'novo' && !ghost && b.built && nova) drawProps(b, bx, by, now);   // 0.43
       // parto dentro da barraca: um sinal acima dela
       const dentro = FX && FX.tent.get(b.id);
@@ -1731,10 +1881,50 @@
   }
 
   const TOOL = { madeira: 'axe', pedra: 'pick', construir: 'hammer', pesca: 'rod', argila: 'pick', oficio: 'hammer', caminho: 'pick', roca: 'hoe', cerca: 'hammer' };
+  // 0.49: as pessoas desenhadas no Gemini (visual novo). Um tipo por fase da vida, sexo e povo, e a variação pelo
+  // número da pessoa (sempre a mesma). Cada tipo vira uma folha: parado e dois passos, nas quatro direções
+  // (0 de frente, 1 de costas, 2 para a direita, 3 para a esquerda, espelhada)
+  const POVO_IA = {
+    crianca: { F: ['crianca2', 'crianca'], M: ['crianca3', 'crianca'] },
+    idoso: { F: ['idosa'], M: ['idoso', 'idoso2'] },
+    humano: { F: ['mulher', 'mulher2', 'mulher3'], M: ['homem', 'homem2', 'homem3', 'homem4'] },
+    elfo: { F: ['elfa', 'elfa2'], M: ['elfa', 'elfa2'] }, anao: { F: ['anao'], M: ['anao'] }, fera: { F: ['feraf'], M: ['fera'] },
+  };
+  const folhaIa = {};
+  function tipoIa(S, p, st) {
+    let povo = p.povo || 'humano';
+    if (povo === 'meio' && p.sangue) povo = Object.keys(p.sangue).sort((a, b) => p.sangue[b] - p.sangue[a])[0] || 'humano';
+    const grupo = st === 'crianca' ? POVO_IA.crianca : st === 'idoso' && povo === 'humano' ? POVO_IA.idoso : POVO_IA[povo] || POVO_IA.humano;
+    const lista = grupo[p.sex === 'F' ? 'F' : 'M'];
+    return lista[(p.id * 7 + 3) % lista.length];
+  }
+  function sheetIa(k) {
+    if (folhaIa[k] !== undefined) return folhaIa[k];
+    const b = R.ia(k + '_b'), c = R.ia(k + '_c'), d = R.ia(k + '_d');
+    if (!b || !c || !d) return null;
+    const fw = Math.max(b.width, c.width, d.width) + 2, fh = Math.max(b.height, c.height, d.height) + 1;
+    const [cv, x] = A.mk(fw * 3, fh * 4);
+    const views = [b, c, d, d];
+    for (let dir = 0; dir < 4; dir++) for (let f = 0; f < 3; f++) {
+      const im = views[dir], ox = f * fw + ((fw - im.width) >> 1), oy = dir * fh + fh - im.height - (f ? 1 : 0);   // nos passos, sobe um pixel
+      x.save();
+      if (dir === 3) { x.translate(f * fw + fw, 0); x.scale(-1, 1); x.drawImage(im, (fw - im.width) >> 1, oy); }
+      else x.drawImage(im, ox, oy);
+      x.restore();
+      if (f) {   // a perna: metade de baixo de um lado desce de volta um pixel (alterna o lado a cada passo)
+        const lx = f * fw + (f === 1 ? 0 : fw >> 1), ly = dir * fh + fh - 5, w2 = fw >> 1;
+        const part = x.getImageData(lx, ly, w2, 4);
+        x.clearRect(lx, ly, w2, 5);
+        x.putImageData(part, lx, ly + 1);
+      }
+    }
+    return (folhaIa[k] = { img: cv, fw, fh });
+  }
   function drawPerson(S, p, x, y, now) {
     const st = G.Family.stage(S, p), kid = st === 'crianca';
+    const iaF = A.visual === 'novo' && R.ia && !p.sleeping ? sheetIa(tipoIa(S, p, st)) : null;   // 0.49
     const sheet = kid ? A.kidSheet(p) : A.personSheet(p, st === 'idoso');
-    const fw = kid ? A.KID_W : 8, fh = kid ? A.KID_H : 14;
+    const fw = iaF ? iaF.fw : kid ? A.KID_W : 8, fh = iaF ? iaF.fh : kid ? A.KID_H : 14;
     const wx = x * TS, wy = y * TS;
     blit(A.spr.shadow, wx - 6, wy + 2);
     const a = p.act;
@@ -1763,11 +1953,14 @@
     const dance = a && a.type === 'festa' && a.stage === 'dance' && !moving && !drummer;
     const trance = a && a.type === 'memoria' && a.m && a.m.k === 'rito' && a.stage === 'stay' && !moving;   // Etapa 13: a roda balança devagar
     const dy = work && swing ? 1 : dance ? -((Math.floor(now / 170) + p.id) % 2) * 2 : trance ? (Math.floor(now / 520) + p.id) % 2 : 0;
-    const img = sheet.sheet;
-    const sx = frame * fw, sy = p.dir * fh, top = kid ? wy - 7 : wy - 10;
-    ctx.drawImage(img, sx, sy, fw, fh, Math.round((wx - fw / 2) * sc + ox), Math.round((top + dy) * sc + oy), Math.round(fw * sc), Math.round(fh * sc));
+    const img = iaF ? iaF.img : sheet.sheet;
+    const sx = frame * fw, sy = p.dir * fh, topReal = iaF ? wy + 4 - fh : kid ? wy - 7 : wy - 10;
+    ctx.drawImage(img, sx, sy, fw, fh, Math.round((wx - fw / 2) * sc + ox), Math.round((topReal + dy) * sc + oy), Math.round(fw * sc), Math.round(fh * sc));
+    // o que vai por cima (ferramenta, bebê, carga, ícones) foi feito para o boneco de 14 px: com o boneco novo, mira o
+    // meio do corpo dele
+    const top = iaF ? wy + 4 - (kid ? A.KID_H : 14) - Math.round((fh - 14) * 0.35) : topReal;
     // barriga de grávida, depois dos primeiros dias
-    if (p.preg && S.t - p.preg.t0 > 15 * C.DAY_MIN) {
+    if (p.preg && S.t - p.preg.t0 > 15 * C.DAY_MIN && !iaF) {
       const col = G.Sim.colorsOf(p.look).cloth, by = top + 7 + dy;
       if (p.dir === 2) rect(wx + 3, by, 1, 2, col); else if (p.dir === 3) rect(wx - 4, by, 1, 2, col);
       else { rect(wx - 4, by + 1, 1, 1, col); rect(wx + 3, by + 1, 1, 1, col); }

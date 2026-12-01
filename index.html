@@ -13,6 +13,7 @@
 <body data-mode="title">
 <!--BODY-->
 <canvas id="view" aria-label="Mundo do jogo"></canvas>
+<div id="tilt-a" class="tilt" hidden aria-hidden="true"></div><div id="tilt-b" class="tilt" hidden aria-hidden="true"></div>
 <div id="fx" aria-hidden="true"></div>
 
 <!-- título -->
@@ -312,6 +313,7 @@
     <select id="menu-offline" class="select"></select>
     <label class="small muted" for="menu-visual">Visual</label>
     <select id="menu-visual" class="select"><option value="novo">Novo: cores vivas e sombras</option><option value="classico">Clássico</option></select>
+    <label class="small muted menu-check"><input type="checkbox" id="menu-tilt"> Efeito miniatura (bordas desfocadas)</label>
     <label class="small muted" for="menu-tom">Tom do mundo</label>
     <select id="menu-tom" class="select">
       <option value="leve">Leve: sem noites picantes</option>
