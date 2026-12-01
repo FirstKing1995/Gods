@@ -474,9 +474,9 @@
     }
     if (e.k === 'fx') { R.fx(e.fx, e.x, e.y, e); if (e.treme) R.treme(e.treme, e.ms || 320); if (e.pausa) R.pausa(e.pausa); return; }   // 0.42
     if (e.k === 'bolt') {
-      R.fx('raio', e.x, e.y); R.treme(6, 380); R.pausa(70);   // 0.42
+      R.fx('raio', e.x, e.y, { s: 0.75 }); R.treme(2, 240);   // 0.49.1: mais contido
       bolts.push({ x: e.x, y: e.y, t0: performance.now(), seed: Math.random() * 1000 });
-      for (let i = 0; i < 18; i++) spawn({ x: e.x * TS + 8, y: e.y * TS + 10, vx: (Math.random() - 0.5) * 60, vy: -20 - Math.random() * 40, g: 90, life: 0.7, col: Math.random() < 0.5 ? '#fee761' : '#ffffff' });
+      for (let i = 0; i < 6; i++) spawn({ x: e.x * TS + 8, y: e.y * TS + 10, vx: (Math.random() - 0.5) * 60, vy: -20 - Math.random() * 40, g: 90, life: 0.7, col: Math.random() < 0.5 ? '#fee761' : '#ffffff' });
       return;
     }
     if (e.k === 'heart') {
@@ -485,7 +485,8 @@
       return;
     }
     if (e.k === 'miracle') {
-      { const FXM = { cura: 'cura', bencao: 'bencao', revelacao: 'revelacao', calor: 'calor', chuva: 'chuva', consagrar: 'grande', criar: 'grande', saber: 'grande' }; if (FXM[e.kind]) R.fx(FXM[e.kind], e.x, e.y, { s: e.kind === 'calor' ? 1.2 : 1 }); if (FXM[e.kind] === 'grande') R.treme(3, 500); }   // 0.42
+      if (e.kind === 'calor') ondas.push({ x: e.x, y: e.y, t0: performance.now() });   // 0.49.1
+      { const FXM = { cura: 'cura', bencao: 'bencao', revelacao: 'revelacao', chuva: 'chuva', consagrar: 'grande', criar: 'grande', saber: 'grande' }; if (FXM[e.kind]) R.fx(FXM[e.kind], e.x, e.y, { s: e.kind === 'calor' ? 1.2 : 1 }); if (FXM[e.kind] === 'grande') R.treme(3, 500); }   // 0.42
       const col = e.kind === 'chuva' ? '#9fe8ff' : e.kind === 'cura' ? '#9be070' : '#fee761';
       // Etapa 11: os grandes atos espalham mais luz (e mais longe)
       const big = e.kind === 'consagrar' || e.kind === 'criar' || e.kind === 'saber', n = big ? 60 : e.kind === 'bencao' ? 40 : 26, R0 = big ? 6 : e.kind === 'bencao' ? 5 : 3;
@@ -930,6 +931,7 @@
     if (ov.ring) drawRing(ov.ring);
     if (ov.beam) drawBeam(ov, now);
     if (bolts.length) drawBolts(now);
+    if (ondas.length) drawOndas(now);
     if (vfx.length) drawVfx(now);   // 0.42
   };
 
@@ -1180,7 +1182,7 @@
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-      if (Math.random() < 0.25) spawn({ x: (a.x + 0.5) * TS + (Math.random() - 0.5) * a.r * TS * 1.4, y: (a.y + 0.5) * TS + (Math.random() - 0.5) * a.r * TS * 1.4, vx: 0, vy: -12, g: 0, life: 1.1, col: '#feae34' });
+      if (Math.random() < 0.07) spawn({ x: (a.x + 0.5) * TS + (Math.random() - 0.5) * a.r * TS * 1.4, y: (a.y + 0.5) * TS + (Math.random() - 0.5) * a.r * TS * 1.4, vx: 0, vy: -5, g: 0, life: 1.8, col: '#ffe6b0' });   // 0.49.1: calmo
     }
   }
 
@@ -1203,12 +1205,34 @@
     ctx.restore();
   }
 
+  // 0.49.1: o Calor chega como um bafo morno: três ondas suaves que se abrem do centro e somem
+  const ondas = [];
+  function drawOndas(now) {
+    for (let i = ondas.length - 1; i >= 0; i--) {
+      const o = ondas[i], t = (now - o.t0) / 2400;
+      if (t >= 1) { ondas.splice(i, 1); continue; }
+      const cx = (o.x + 0.5) * TS * sc + ox, cy = (o.y + 0.5) * TS * sc + oy, R0 = 5 * TS * sc;
+      ctx.save();
+      for (let k = 0; k < 3; k++) {
+        const tk = t * 1.4 - k * 0.2;
+        if (tk <= 0 || tk >= 1) continue;
+        const e = 1 - Math.pow(1 - tk, 3), r = R0 * (0.15 + 0.85 * e), a = 0.34 * Math.sin(tk * Math.PI);
+        const g = ctx.createRadialGradient(cx, cy, r * 0.7, cx, cy, r);
+        g.addColorStop(0, 'rgba(255,214,140,0)'); g.addColorStop(0.75, 'rgba(255,214,140,' + a.toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,214,140,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
   function drawBolts(now) {
     for (let i = bolts.length - 1; i >= 0; i--) {
       const b = bolts[i], t = (now - b.t0) / 1000;
       if (t > 0.5) { bolts.splice(i, 1); continue; }
       const tx = (b.x + 0.5) * TS * sc + ox, ty = (b.y + 0.6) * TS * sc + oy;
-      if (t < 0.12) { ctx.fillStyle = 'rgba(255,255,255,' + (0.5 * (1 - t / 0.12)).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+      if (t < 0.15) { ctx.fillStyle = 'rgba(255,250,225,' + (0.14 * (1 - t / 0.15)).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+      if (A.visual === 'novo') continue;   // 0.49.1: no visual novo, o raio é só o efeito desenhado
       const a = 1 - t / 0.5;
       const step = Math.max(6, TS * sc * 0.9);
       const pts = [];
