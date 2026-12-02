@@ -1443,7 +1443,7 @@ body:not([data-mode="game"]) .tilt { display: none; }
 (function (G) {
   'use strict';
   G.CFG = {
-    VERSION: '0.49.3',
+    VERSION: '0.49.4',
     VOZ_FE: 3,           // 0.24: fé que a primeira conversa do dia com Deus dá a cada pessoa
     // 0.14: com mais de CHRON_GRANDE vivos, nascimento não pausa o jogo nem vai um a um para a Crônica (fica o resumo do ano)
     CHRON_GRANDE: 40,
@@ -26016,6 +26016,7 @@ body:not([data-mode="game"]) .tilt { display: none; }
         if (x < tx0 - 2 || x > tx1 + 2 || y < ty0 - 2 || y > ty1 + 3) continue;
         list.push({ y: y * TS + 4, p, x, y });
       }
+      if (A.visual === 'novo') afasta(list);   // 0.49.4
       // Etapa 14: a vila de fora, as cinzas do que o fogo levou e os pedidos do líder
       if (S.soc) {
         const v = S.soc.vila;
@@ -26170,7 +26171,7 @@ body:not([data-mode="game"]) .tilt { display: none; }
     }
     // noite
     if (S) {
-      if (A.visual === 'novo') drawRaios(S, now);   // 0.49
+      if (A.visual === 'novo') { drawNevoa(S, now); drawRaios(S, now); }   // 0.49 (0.49.4: a névoa da manhã)
       drawLight(S, now);
       if ((S.narr && S.narr.ents.length) || S.fauna) drawEyes(S, alpha);
       drawWeather(S, dt);
@@ -26251,6 +26252,45 @@ body:not([data-mode="game"]) .tilt { display: none; }
       }
     }
   }
+
+  // ---------- 0.49.4: névoa da manhã e vinheta (o ar do Fawndell) ----------
+  // Manchas grandes e claras de névoa passam devagar pelo mapa no começo da manhã (e um pouco na chuva e no fim da
+  // tarde), mais fortes perto da água. Presas ao mundo, andam com o vento. Por cima de tudo, uma vinheta suave escurece
+  // as bordas e puxa o olho para o meio
+  function drawNevoa(S, now) {
+    const h = S.ck.hour, w = S.world;
+    const manha = h >= 4.2 && h < 9.5 ? Math.sin((h - 4.2) / 5.3 * Math.PI) : 0, fim = h >= 17.5 && h < 20 ? Math.sin((h - 17.5) / 2.5 * Math.PI) * 0.4 : 0;
+    const forca = Math.max(manha, fim, S.precip ? 0.45 : 0) * (S.ck.season === 1 ? 0.7 : 1);
+    if (forca > 0.02) {
+      const passo = 7, px = TS * sc, t = now / 1000, deriva = t * 0.15;   // todas andam juntas, com o vento
+      const tx0 = Math.floor((-ox / px - deriva) / passo) - 2, ty0 = Math.floor(-oy / px / passo) - 2, tx1 = tx0 + Math.ceil(W / px / passo) + 4, ty1 = ty0 + Math.ceil(H / px / passo) + 4;
+      ctx.save();
+      for (let gy = ty0; gy <= ty1; gy++) for (let gx = tx0; gx <= tx1; gx++) {
+        const hk = G.hash2(gx, gy, 913);
+        if (hk > 0.82) continue;
+        const wx = (gx + 0.5 + G.hash2(gy, gx, 917) * 0.6) * passo + deriva, wy = (gy + 0.5) * passo + Math.sin(t * 0.07 + hk * 9) * 0.8;
+        let perto = 1;
+        if (w && w.tile) { const i = Math.floor(wy) * w.W + Math.floor(wx); if (i >= 0 && i < w.tile.length && IS_WATER[w.tile[i]]) perto = 1.6; }
+        const cx = wx * px + ox, cy = wy * px + oy, r = (3.2 + hk * 4) * px;
+        if (cx + r < 0 || cx - r > W || cy + r < 0 || cy - r > H) continue;
+        const a = Math.min(0.42, 0.27 * forca * perto * (0.6 + hk));
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        g.addColorStop(0, 'rgba(238,236,246,' + a.toFixed(3) + ')'); g.addColorStop(0.6, 'rgba(238,236,246,' + (a * 0.5).toFixed(3) + ')'); g.addColorStop(1, 'rgba(238,236,246,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    // a vinheta
+    if (!vinheta || vinheta.w !== W || vinheta.h !== H) {
+      const [c, x] = A.mk(W, H), g = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.56);
+      g.addColorStop(0, 'rgba(28,20,16,0)'); g.addColorStop(1, 'rgba(28,20,16,0.32)');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      vinheta = { c, w: W, h: H };
+    }
+    ctx.drawImage(vinheta.c, 0, 0);
+  }
+  let vinheta = null;
 
   // ---------- 0.49: raios de sol ----------
   // No começo da manhã e no fim da tarde, faixas de luz em diagonal atravessam a tela (de manhã vêm da esquerda, à
@@ -27203,33 +27243,86 @@ body:not([data-mode="game"]) .tilt { display: none; }
     if (folhaIa[k] !== undefined) return folhaIa[k];
     const b = R.ia(k + '_b'), c = R.ia(k + '_c'), d = R.ia(k + '_d');
     if (!b || !c || !d) return null;
-    const fw = Math.max(b.width, c.width, d.width) + 2, fh = Math.max(b.height, c.height, d.height) + 1;
-    const [cv, x] = A.mk(fw * 3, fh * 4);
+    const fw = Math.max(b.width, c.width, d.width) + 4, fh = Math.max(b.height, c.height, d.height) + 2;
+    const [cv, x] = A.mk(fw * 4, fh * 4);
     const views = [b, c, d, d];
-    for (let dir = 0; dir < 4; dir++) for (let f = 0; f < 3; f++) {
-      const im = views[dir], ox = f * fw + ((fw - im.width) >> 1), oy = dir * fh + fh - im.height - (f ? 1 : 0);   // nos passos, sobe um pixel
-      x.save();
-      if (dir === 3) { x.translate(f * fw + fw, 0); x.scale(-1, 1); x.drawImage(im, (fw - im.width) >> 1, oy); }
-      else x.drawImage(im, ox, oy);
-      x.restore();
-      if (f) {   // a perna: metade de baixo de um lado desce de volta um pixel (alterna o lado a cada passo)
-        const lx = f * fw + (f === 1 ? 0 : fw >> 1), ly = dir * fh + fh - 5, w2 = fw >> 1;
-        const part = x.getImageData(lx, ly, w2, 4);
-        x.clearRect(lx, ly, w2, 5);
-        x.putImageData(part, lx, ly + 1);
+    // 0.49.4: o passo de verdade. Quadros 1 e 2: as pernas abrem (de lado) ou um pé sobe (de frente e de costas),
+    // alternando o lado; quadro 3: pernas juntas e o corpo um pixel acima (o meio do passo). O ciclo 1-3-2-3 faz o
+    // corpo subir e descer a cada passo
+    for (let dir = 0; dir < 4; dir++) for (let f = 0; f < 4; f++) {
+      const im = views[dir], lado = dir >= 2, iw = im.width, ih = im.height;
+      const [tc, t] = A.mk(iw, ih);
+      if (dir === 3) { t.translate(iw, 0); t.scale(-1, 1); }
+      t.drawImage(im, 0, 0); t.setTransform(1, 0, 0, 1, 0, 0);
+      const X = f * fw + ((fw - iw) >> 1), Y = dir * fh + fh - ih - 1;
+      if (f === 0) { x.drawImage(tc, X, Y); continue; }
+      if (f === 3) { x.drawImage(tc, X, Y - 1); continue; }
+      const pl = Math.max(3, Math.round(ih * 0.28)), cima = ih - pl, meio = iw >> 1;
+      x.drawImage(tc, 0, 0, iw, cima, X, Y, iw, cima);   // o corpo
+      const esq = f === 1, k2 = ih >= 18 ? 2 : 1;   // gente grande mexe 2 px
+      if (lado) {   // de lado: a perna da frente avança 1 px e a de trás recua 1 px (alterna)
+        x.drawImage(tc, 0, cima, meio, pl, X + (esq ? -k2 : k2), Y + cima, meio, pl);
+        x.drawImage(tc, meio, cima, iw - meio, pl, X + meio + (esq ? k2 : -k2), Y + cima, iw - meio, pl);
+      } else {   // de frente ou de costas: um pé sobe 1 px e o outro fica no chão
+        x.drawImage(tc, 0, cima, meio, pl, X, Y + cima - (esq ? k2 : 0), meio, pl);
+        x.drawImage(tc, meio, cima, iw - meio, pl, X + meio, Y + cima - (esq ? 0 : k2), iw - meio, pl);
       }
     }
-    return (folhaIa[k] = { img: cv, fw, fh });
+    // deitado para dormir: a figura de frente, girada (cabeça à esquerda)
+    const [dc, dx] = A.mk(b.height, b.width);
+    dx.translate(0, b.width); dx.rotate(-Math.PI / 2); dx.drawImage(b, 0, 0);
+    return (folhaIa[k] = { img: cv, fw, fh, deita: dc });
   }
+  // 0.49.4: duas pessoas no mesmo lugar se afastam um pouco na tela (cada uma desliza para o seu lado, devagar), em
+  // vez de uma atravessar a outra. É só o desenho: o lugar de verdade, na simulação, é o mesmo
+  const afastado = new Map();
+  function afasta(list) {
+    const gs = [], cel = new Map();
+    for (const it of list) if (it.p && !it.p.sleeping) { gs.push(it); const k = Math.floor(it.x * 2) + ',' + Math.floor(it.y * 2); (cel.get(k) || cel.set(k, []).get(k)).push(it); }
+    const R0 = 0.62;
+    for (const it of gs) {
+      let fx = 0, fy = 0;
+      const cx = Math.floor(it.x * 2), cy = Math.floor(it.y * 2);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+        const l = cel.get((cx + a) + ',' + (cy + b)); if (!l) continue;
+        for (const o of l) {
+          if (o === it) continue;
+          let dx = it.x - o.x, dy = (it.y - o.y) * 1.6; const d = Math.hypot(dx, dy);
+          if (d >= R0) continue;
+          if (d < 0.001) { dx = it.p.id < o.p.id ? -1 : 1; dy = 0; }
+          const f = (R0 - d) / R0, n = d < 0.001 ? 1 : d;
+          fx += dx / n * f; fy += dy / n * f * 0.5;
+        }
+      }
+      const alvoX = Math.max(-0.45, Math.min(0.45, fx * 0.42)), alvoY = Math.max(-0.25, Math.min(0.25, fy * 0.42));
+      let o = afastado.get(it.p.id); if (!o) { o = { x: 0, y: 0 }; afastado.set(it.p.id, o); }
+      o.x += (alvoX - o.x) * 0.12; o.y += (alvoY - o.y) * 0.12;
+      it.x += o.x; it.y += o.y;
+    }
+    if (afastado.size > 3000) afastado.clear();
+  }
+  R.sheetIa = (k) => sheetIa(k);   // 0.49.4: para os testes
   function drawPerson(S, p, x, y, now) {
     const st = G.Family.stage(S, p), kid = st === 'crianca';
-    const iaF = A.visual === 'novo' && R.ia && !p.sleeping ? sheetIa(tipoIa(S, p, st)) : null;   // 0.49
+    const iaF = A.visual === 'novo' && R.ia ? sheetIa(tipoIa(S, p, st)) : null;   // 0.49 (0.49.4: dormindo também)
     const sheet = kid ? A.kidSheet(p) : A.personSheet(p, st === 'idoso');
     const fw = iaF ? iaF.fw : kid ? A.KID_W : 8, fh = iaF ? iaF.fh : kid ? A.KID_H : 14;
     const wx = x * TS, wy = y * TS;
     blit(A.spr.shadow, wx - 6, wy + 2);
     const a = p.act;
     const babies = (FX && FX.carried.get(p.id)) || NADA;
+    if (p.sleeping && iaF && iaF.deita) {   // 0.49.4: deitado, a cabeça à esquerda, com a coberta por cima
+      const im = iaF.deita, lx = wx - Math.round(im.width / 2), ly = wy + 3 - im.height;
+      blit(im, lx, ly);
+      const cob = p.manta ? '#c23a44' : '#8a6a48', cob2 = p.manta ? '#feae34' : '#a98660', ini = Math.round(im.width * 0.34);
+      rect(lx + ini, ly + 1, im.width - ini, im.height - 2, cob);
+      for (let k = 2; k < im.width - ini; k += 4) rect(lx + ini + k, ly + 1, 1, im.height - 2, cob2);
+      rect(lx + ini, ly + im.height - 2, im.width - ini, 1, '#3d2a1a');
+      babies.forEach((b, i) => blit(A.bundle(b.look.skin), lx + ini + 2 + i * 4, ly - 2));
+      const t = (now / 1000) % 2;
+      blit(A.spr.z, lx + 2 + t * 2, ly - 7 - t * 5, Math.max(0, 1 - t / 2));
+      return;
+    }
     if (p.sleeping) {
       blit(sheet.sleep, wx - (kid ? 5 : 7), wy - (kid ? 3 : 5));
       // manta tecida por cima (Etapa 7)
@@ -27247,7 +27340,7 @@ body:not([data-mode="game"]) .tilt { display: none; }
     }
     const moving = p.path && p.pathI < p.path.length;
     let frame = 0;
-    if (moving) frame = 1 + (Math.floor(p.walk * 5) % 2);
+    if (moving) frame = iaF ? [1, 3, 2, 3][Math.floor(p.walk * 7) % 4] : 1 + (Math.floor(p.walk * 5) % 2);   // 0.49.4: passo, meio, passo, meio
     const work = a && (a.stage === 'work' || a.stage === 'build' || (a.type === 'roca' && (a.stage === 'plant' || a.stage === 'weed' || a.stage === 'harvest')) || (a.type === 'criacao' && a.stage === 'tend'));
     const swing = work ? Math.floor(now / 260) % 2 : 0;
     const drummer = a && a.type === 'festa' && S.life && S.life.party && S.life.party.drummer === p.id && !moving;   // Etapa 8
@@ -27255,7 +27348,7 @@ body:not([data-mode="game"]) .tilt { display: none; }
     const trance = a && a.type === 'memoria' && a.m && a.m.k === 'rito' && a.stage === 'stay' && !moving;   // Etapa 13: a roda balança devagar
     const dy = work && swing ? 1 : dance ? -((Math.floor(now / 170) + p.id) % 2) * 2 : trance ? (Math.floor(now / 520) + p.id) % 2 : 0;
     const img = iaF ? iaF.img : sheet.sheet;
-    const sx = frame * fw, sy = p.dir * fh, topReal = iaF ? wy + 4 - fh : kid ? wy - 7 : wy - 10;
+    const sx = frame * fw, sy = p.dir * fh, topReal = iaF ? wy + 5 - fh : kid ? wy - 7 : wy - 10;
     ctx.drawImage(img, sx, sy, fw, fh, Math.round((wx - fw / 2) * sc + ox), Math.round((topReal + dy) * sc + oy), Math.round(fw * sc), Math.round(fh * sc));
     // o que vai por cima (ferramenta, bebê, carga, ícones) foi feito para o boneco de 14 px: com o boneco novo, mira o
     // meio do corpo dele
@@ -27725,8 +27818,16 @@ body:not([data-mode="game"]) .tilt { display: none; }
     if (Nr && Nr.is(S, 'nevasca')) dark = Math.max(dark, 0.26);
     const dusk = h >= 16.5 && h < 19.5 ? Math.sin((h - 16.5) / 3 * Math.PI) : 0;
     const dawn = h >= 4.5 && h < 7.5 ? Math.sin((h - 4.5) / 3 * Math.PI) : 0;
+    if (A.visual === 'novo' && (dusk > 0 || dawn > 0)) {   // 0.49.4: a hora dourada tinge e dá contraste, sem lavar a tela
+      ctx.save(); ctx.globalCompositeOperation = 'soft-light';
+      if (dusk > 0) { ctx.fillStyle = 'rgba(255,128,40,' + (dusk * 0.32).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+      if (dawn > 0) { ctx.fillStyle = 'rgba(255,150,160,' + (dawn * 0.34).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+      ctx.restore();
+      if (dusk > 0) { ctx.fillStyle = 'rgba(247,118,34,' + (dusk * 0.07).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+    } else {
     if (dusk > 0) { ctx.fillStyle = 'rgba(247,118,34,' + (dusk * 0.16).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
     if (dawn > 0) { ctx.fillStyle = 'rgba(246,117,122,' + (dawn * 0.12).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+    }
     if (dark <= 0.01) return;
     const lw = light.width, lh = light.height;
     lctx.globalCompositeOperation = 'source-over';
@@ -27771,6 +27872,20 @@ body:not([data-mode="game"]) .tilt { display: none; }
       const cx = (b.x + b.w / 2) * TS * sc + ox, cy = (b.y + b.h / 2) * TS * sc + oy, r = TS * sc * 3;
       return cx + r >= 0 && cx - r <= W && cy + r >= 0 && cy - r <= H;
     }) : [];
+    // 0.49.4: sem luz elétrica, cada casa com gente acende a vela ou o lampião no começo da noite e apaga numa hora
+    // dela (umas cedo, outras tarde); umas poucas acendem de novo antes de clarear
+    const velas = !acesas.length && A.visual === 'novo' ? S.buildings.filter((b) => {
+      if (b.type !== 'barraca' || !b.built || !b.beds || !b.beds.length) return false;
+      const hk = G.hash2(b.id, 5, 31), apaga = 20.6 + hk * 2.6, cedo = hk < 0.3 && h >= 4.6 && h < 6.2;
+      if (!((h >= 17.8 && h < apaga) || cedo)) return false;
+      const cx = (b.x + b.w / 2) * TS * sc + ox, cy = (b.y + b.h) * TS * sc + oy, r = TS * sc * 2;
+      return cx + r >= 0 && cx - r <= W && cy + r >= 0 && cy - r <= H;
+    }) : [];
+    for (const b of velas) {
+      const fl = 1 + Math.sin(now / 130 + b.id * 3) * 0.05 + Math.sin(now / 53 + b.id) * 0.03;
+      const cx = ((b.x + b.w / 2) * TS * sc + ox) / 4, cy = ((b.y + b.h - 0.35) * TS * sc + oy) / 4, r = TS * sc * 1.45 * fl / 4;
+      for (const [f, al] of [[1.0, 0.22], [0.55, 0.55]]) { lctx.fillStyle = 'rgba(0,0,0,' + al + ')'; lctx.beginPath(); lctx.arc(cx, cy, r * f, 0, Math.PI * 2); lctx.fill(); }
+    }
     for (const b of acesas) {
       const cx = ((b.x + b.w / 2) * TS * sc + ox) / 4, cy = ((b.y + b.h / 2) * TS * sc + oy) / 4, r = TS * sc * 2.6 / 4;
       for (const [f, al] of [[1.0, 0.3], [0.6, 0.65]]) { lctx.fillStyle = 'rgba(0,0,0,' + al + ')'; lctx.beginPath(); lctx.arc(cx, cy, r * f, 0, Math.PI * 2); lctx.fill(); }
@@ -27780,6 +27895,15 @@ body:not([data-mode="game"]) .tilt { display: none; }
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(light, 0, 0, W, H);
     ctx.globalCompositeOperation = 'lighter';
+    for (const b of velas) {   // 0.49.4: o brilho alaranjado da vela na porta
+      const fl = 1 + Math.sin(now / 130 + b.id * 3) * 0.06;
+      const cx = (b.x + b.w / 2) * TS * sc + ox, cy = (b.y + b.h - 0.35) * TS * sc + oy, r = TS * sc * 1.1 * fl;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g.addColorStop(0, 'rgba(255,170,80,' + (0.26 * dark / 0.64).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,150,60,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
     for (const b of acesas) {   // 0.33: o brilho amarelo da lâmpada
       const cx = (b.x + b.w / 2) * TS * sc + ox, cy = (b.y + b.h / 2) * TS * sc + oy, r = TS * sc * 1.9;
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
