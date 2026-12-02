@@ -524,12 +524,15 @@ body[data-sheet="cronica"] .drawer { display: flex; }
 @keyframes tin { from { transform: translateY(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 #fx { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+/* 0.49.3: o balão de pergaminho: menor, cantos macios, sombra suave, entra devagar */
 .bubble {
-  position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); white-space: normal; width: max-content; max-width: 240px; text-align: center;
-  background: #f4ead2; color: var(--night); font-size: 13px; line-height: 1.25; padding: 3px 8px; border: 2px solid var(--night);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); white-space: normal; width: max-content; max-width: 200px; text-align: center;
+  background: var(--parch); color: var(--parch-ink); font-size: 12px; line-height: 1.2; padding: 2px 7px 3px; border: 2px solid #5a3d26; border-radius: 5px;
+  box-shadow: 0 2px 0 rgba(28, 20, 16, 0.35), 0 4px 10px rgba(28, 20, 16, 0.18); animation: bolha-entra 0.22s ease-out;
 }
-.bubble::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -3px; border: 3px solid transparent; border-top-color: var(--night); }
+.bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -4px; border: 4px solid transparent; border-top-color: #5a3d26; border-bottom: 0; }
+@keyframes bolha-entra { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bubble { animation: none; } }
 .bubble.god { background: var(--gold-hi); }
 /* Etapa 6: o jeito de cada fala */
 .bubble.briga { background: #ffd6d6; border-color: var(--blood); color: #5a1016; }
@@ -1431,7 +1434,7 @@ body:not([data-mode="game"]) .tilt { display: none; }
 (function (G) {
   'use strict';
   G.CFG = {
-    VERSION: '0.49.2',
+    VERSION: '0.49.3',
     VOZ_FE: 3,           // 0.24: fé que a primeira conversa do dia com Deus dá a cada pessoa
     // 0.14: com mais de CHRON_GRANDE vivos, nascimento não pausa o jogo nem vai um a um para a Crônica (fica o resumo do ano)
     CHRON_GRANDE: 40,
@@ -30983,13 +30986,18 @@ body:not([data-mode="game"]) .tilt { display: none; }
     // 0.42: numa aldeia grande, dezenas de balões cobriam a tela. Agora cabem uns 8 numa tela comum (mais na grande);
     // passam na frente quem você escolheu ou segue, a reza e a fala com Deus, e depois as falas mais novas. Fala que
     // precisaria subir mais de duas vezes para não encavalar fica escondida
-    const ov = G.R.overlay, maxB = Math.max(4, Math.round(vw.w * vw.h / 60000));
-    const prio = (it) => (it.p.id === ov.selPerson || it.p.id === ov.follow ? 4 : 0) + (/god/.test(it.b.el.className) ? 2 : 0) + (it.b.cur && it.b.cur.kind === 'historia' ? 1 : 0);
+    // 0.49.3: ainda eram balões demais numa tela grande. Agora: de 3 a 6 por tela; conversa à toa (sem tipo) no máximo
+    // 2, e de longe (zoom baixo) só o que importa; quem você escolheu ou segue passa sempre
+    const ov = G.R.overlay, maxB = Math.min(6, Math.max(3, Math.round(vw.w * vw.h / 220000) + 2)), longe = scale < 2.5;
+    const FORTE = { historia: 1, briga: 1, casal: 1, festa: 1, consolo: 1 };
+    const prio = (it) => (it.p.id === ov.selPerson || it.p.id === ov.follow ? 4 : 0) + (/god/.test(it.b.el.className) ? 2 : 0) + (it.b.cur && FORTE[it.b.cur.kind] ? 1 : 0);
     shown.sort((a, c) => prio(c) - prio(a) || c.b.t0 - a.b.t0);
     const placed = [];
+    let atoa = 0;
     for (const it of shown) {
-      const el = it.b.el;
-      if (placed.length >= maxB) { if (!el.hidden) el.hidden = true; continue; }
+      const el = it.b.el, pr = prio(it);
+      if (placed.length >= maxB || (!pr && (longe || atoa >= 2))) { if (!el.hidden) el.hidden = true; continue; }
+      if (!pr) atoa++;
       if (!it.b.w) { el.hidden = false; it.b.w = el.offsetWidth || 120; it.b.h = el.offsetHeight || 22; }
       const w = it.b.w, h = it.b.h;
       let y = it.y, up = false, sobe = 0;
@@ -30998,7 +31006,7 @@ body:not([data-mode="game"]) .tilt { display: none; }
         if (!hit) break;
         y = hit.y - hit.h - 6; up = true; sobe++;
       }
-      if (sobe > 2 && prio(it) < 4) { if (!el.hidden) el.hidden = true; continue; }
+      if (sobe > 1 && pr < 4) { if (!pr) atoa--; if (!el.hidden) el.hidden = true; continue; }   // 0.49.3: no máximo dois andares
       if (el.hidden) el.hidden = false;
       placed.push({ x: it.x, y, w, h });
       if (el.classList.contains('up') !== up) el.classList.toggle('up', up);

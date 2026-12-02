@@ -2177,13 +2177,18 @@
     // 0.42: numa aldeia grande, dezenas de balões cobriam a tela. Agora cabem uns 8 numa tela comum (mais na grande);
     // passam na frente quem você escolheu ou segue, a reza e a fala com Deus, e depois as falas mais novas. Fala que
     // precisaria subir mais de duas vezes para não encavalar fica escondida
-    const ov = G.R.overlay, maxB = Math.max(4, Math.round(vw.w * vw.h / 60000));
-    const prio = (it) => (it.p.id === ov.selPerson || it.p.id === ov.follow ? 4 : 0) + (/god/.test(it.b.el.className) ? 2 : 0) + (it.b.cur && it.b.cur.kind === 'historia' ? 1 : 0);
+    // 0.49.3: ainda eram balões demais numa tela grande. Agora: de 3 a 6 por tela; conversa à toa (sem tipo) no máximo
+    // 2, e de longe (zoom baixo) só o que importa; quem você escolheu ou segue passa sempre
+    const ov = G.R.overlay, maxB = Math.min(6, Math.max(3, Math.round(vw.w * vw.h / 220000) + 2)), longe = scale < 2.5;
+    const FORTE = { historia: 1, briga: 1, casal: 1, festa: 1, consolo: 1 };
+    const prio = (it) => (it.p.id === ov.selPerson || it.p.id === ov.follow ? 4 : 0) + (/god/.test(it.b.el.className) ? 2 : 0) + (it.b.cur && FORTE[it.b.cur.kind] ? 1 : 0);
     shown.sort((a, c) => prio(c) - prio(a) || c.b.t0 - a.b.t0);
     const placed = [];
+    let atoa = 0;
     for (const it of shown) {
-      const el = it.b.el;
-      if (placed.length >= maxB) { if (!el.hidden) el.hidden = true; continue; }
+      const el = it.b.el, pr = prio(it);
+      if (placed.length >= maxB || (!pr && (longe || atoa >= 2))) { if (!el.hidden) el.hidden = true; continue; }
+      if (!pr) atoa++;
       if (!it.b.w) { el.hidden = false; it.b.w = el.offsetWidth || 120; it.b.h = el.offsetHeight || 22; }
       const w = it.b.w, h = it.b.h;
       let y = it.y, up = false, sobe = 0;
@@ -2192,7 +2197,7 @@
         if (!hit) break;
         y = hit.y - hit.h - 6; up = true; sobe++;
       }
-      if (sobe > 2 && prio(it) < 4) { if (!el.hidden) el.hidden = true; continue; }
+      if (sobe > 1 && pr < 4) { if (!pr) atoa--; if (!el.hidden) el.hidden = true; continue; }   // 0.49.3: no máximo dois andares
       if (el.hidden) el.hidden = false;
       placed.push({ x: it.x, y, w, h });
       if (el.classList.contains('up') !== up) el.classList.toggle('up', up);
