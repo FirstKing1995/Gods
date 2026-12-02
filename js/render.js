@@ -1727,7 +1727,7 @@
     const frame = a.path ? 1 + (Math.floor(a.walk * 4) % 2) : 0;
     const sh = A.spr[d.w >= 16 ? 'midShadow' : 'shadow'];
     blit(sh, wx - sh.width / 2, wy + 1);
-    { const f = bichoIa('c_' + key); if (f) { poeBicho(f, frame, side, wx, wy); return; } }   // 0.49.2
+    { const f = bichoIa('c_' + key); if (f) { poeBicho(f, 0, side, wx, wy, !!a.path, a.walk, a.id); return; } }   // 0.49.2 (0.49.5: com vida)
     const alt = a.id % 3 === 0 && key !== 'galo' && key !== 'pinto' && key !== 'carneiro';
     ctx.drawImage(A.criaSheet(key, alt), frame * d.w, side * d.h, d.w, d.h, Math.round((wx - d.w / 2) * sc + ox), Math.round((wy + 3 - d.h) * sc + oy), Math.round(d.w * sc), Math.round(d.h * sc));
   }
@@ -1872,7 +1872,7 @@
     const sh = A.spr[SHADOW[sp] || 'shadow'];
     blit(sh, wx - sh.width / 2, wy + 1);
     const fI = sp !== 'criatura' && !e.big ? bichoIa('b_' + sp) : null;   // 0.49.2
-    if (fI) poeBicho(fI, frame, side, wx, wy);
+    if (fI) poeBicho(fI, 0, side, wx, wy, moving, e.walk, e.id);   // 0.49.5: com vida
     else ctx.drawImage(A.beastSheet(sp, e.big), frame * d.w, side * d.h, d.w, d.h, Math.round((wx - d.w / 2) * sc + ox), Math.round((wy + 3 - d.h) * sc + oy), Math.round(d.w * sc), Math.round(d.h * sc));
     if (sp === 'criatura' && Math.random() < 0.015) spawn({ x: wx + (Math.random() - 0.5) * 10, y: wy - 6, vx: 0, vy: -6, g: 0, life: 1, col: '#fee761' });   // o bicho de Deus brilha (Etapa 11)
     if (e.state === 'investida') bang(wx, wy + 3 - d.h - 2, now);   // vem para cima: um "!" vermelho
@@ -1886,25 +1886,64 @@
   // capivaras (e a abatida, deitada)
   // 0.49.2: os bichos da arte nova (Gemini), de lado: 3 quadros (parado e dois passos, sobe um pixel e alterna as
   // patas) por 2 lados (o de baixo, espelhado). Desenhados com o pé no mesmo ponto dos antigos
+  // 0.49.5: bichos com vida. A folha tem 5 quadros por lado: 0 parado; 1 e 3 os passos (patas da frente e de trás
+  // abrem para lados trocados); 2 o meio do passo, com o corpo um pixel acima; 4 a cabeça baixa (pastando ou
+  // bicando). Na hora de desenhar entram a respiração (o corpo estica e encolhe de leve), o pasto de vez em quando,
+  // as bicadas das aves e os pulinhos do coelho, do tapiti e do pintinho. A arte que olha para a esquerda é virada,
+  // para que o lado 0 sempre olhe para a direita (antes alguns andavam de ré)
   const folhaBicho = {};
+  const OLHA_ESQ = { c_pinto: 1, b_tatu: 1 };
+  const PULA = { c_coelho: 1, b_tapiti: 1, c_pinto: 1 }, BICA = { c_galinha: 1, c_galo: 1, c_pinto: 1, b_jacu: 1 }, QUIETO = { b_caranguejo: 1, b_jacare: 1 };
   function bichoIa(k) {
     if (A.visual !== 'novo' || !R.ia) return null;
     if (folhaBicho[k] !== undefined) return folhaBicho[k];
-    const im = R.ia(k);
-    if (!im) return null;
-    const fw = im.width + 2, fh = im.height + 1;
-    const [cv, x] = A.mk(fw * 3, fh * 2);
-    for (let s = 0; s < 2; s++) for (let f = 0; f < 3; f++) {
-      const oy = s * fh + fh - im.height - (f ? 1 : 0);
-      x.save();
-      if (s) { x.translate(f * fw + fw, 0); x.scale(-1, 1); x.drawImage(im, 1, oy); } else x.drawImage(im, f * fw + 1, oy);
-      x.restore();
-      if (f) { const lx = f * fw + (f === 1 ? 0 : fw >> 1), ly = s * fh + fh - 4, w2 = fw >> 1, part = x.getImageData(lx, ly, w2, 3); x.clearRect(lx, ly, w2, 4); x.putImageData(part, lx, ly + 1); }
+    const im0 = R.ia(k);
+    if (!im0) return null;
+    const iw = im0.width, ih = im0.height;
+    const [im, ix] = A.mk(iw, ih);   // a figura olhando para a direita
+    if (OLHA_ESQ[k]) { ix.translate(iw, 0); ix.scale(-1, 1); }
+    ix.drawImage(im0, 0, 0);
+    const fw = iw + 4, fh = ih + 3, N = 5;
+    const pl = Math.max(2, Math.round(ih * 0.3)), cima = ih - pl, meio = iw >> 1;
+    const cab = Math.round(iw * 0.62), baixa = ih >= 16 ? 2 : 1;
+    const [fr, fx] = A.mk(fw * N, fh);   // os quadros olhando para a direita
+    for (let q = 0; q < N; q++) {
+      const X = q * fw + 2, Y = fh - ih - 1;
+      if (q === 0) { fx.drawImage(im, X, Y); continue; }
+      if (q === 2) { fx.drawImage(im, X, Y - 1); continue; }
+      if (q === 4) {   // a cabeça (o terço da frente, sem as patas) desce
+        fx.drawImage(im, 0, 0, cab, ih, X, Y, cab, ih);
+        fx.drawImage(im, cab, cima, iw - cab, pl, X + cab, Y + cima, iw - cab, pl);
+        fx.drawImage(im, cab, 0, iw - cab, cima, X + cab, Y + baixa, iw - cab, cima);
+        continue;
+      }
+      const d = q === 1 ? 1 : -1;   // patas de trás e da frente para lados trocados
+      fx.drawImage(im, 0, 0, iw, cima, X, Y, iw, cima);
+      fx.drawImage(im, 0, cima, meio, pl, X - d, Y + cima, meio, pl);
+      fx.drawImage(im, meio, cima, iw - meio, pl, X + meio + d, Y + cima, iw - meio, pl);
     }
-    return (folhaBicho[k] = { img: cv, fw, fh });
+    const [cv, x] = A.mk(fw * N, fh * 2);
+    x.drawImage(fr, 0, 0);
+    for (let q = 0; q < N; q++) { x.save(); x.translate(q * fw + fw, fh); x.scale(-1, 1); x.drawImage(fr, q * fw, 0, fw, fh, 0, 0, fw, fh); x.restore(); }
+    return (folhaBicho[k] = { img: cv, fw, fh, k });
   }
-  function poeBicho(f, frame, side, wx, wy) {
-    ctx.drawImage(f.img, frame * f.fw, side * f.fh, f.fw, f.fh, Math.round((wx - f.fw / 2) * sc + ox), Math.round((wy + 3 - f.fh) * sc + oy), Math.round(f.fw * sc), Math.round(f.fh * sc));
+  // o jeito do bicho agora: quadro, pulo (px para cima) e respiração (escala vertical)
+  function jeitoBicho(k, andando, walk, id, now) {
+    const t = now / 1000 + (id % 97) * 7.3;
+    if (andando) {
+      if (PULA[k]) { const ph = (walk * 2.2) % 1, no = ph < 0.12 || ph > 0.88; return { q: no ? 0 : 2, dy: -Math.sin(ph * Math.PI) * 3, sy: no ? 0.88 : 1.05 }; }
+      return { q: [1, 2, 3, 2][Math.floor(walk * 6) % 4], dy: 0, sy: 1 };
+    }
+    const sy = 1 + Math.sin(t * 1.5) * 0.03;
+    if (QUIETO[k]) return { q: 0, dy: 0, sy };
+    if (BICA[k]) { const c = t % (2.6 + (id % 4) * 0.5); return { q: c < 0.55 && Math.floor(c * 9) % 2 === 0 ? 4 : 0, dy: 0, sy }; }
+    const c = t % (9 + (id % 5) * 2);
+    return { q: c < 4.5 ? 4 : 0, dy: 0, sy };   // pasta um tempo, levanta a cabeça, olha em volta
+  }
+  function poeBicho(f, frame, side, wx, wy, andando, walk, id) {
+    const j = jeitoBicho(f.k, andando, walk || 0, id || 0, performance.now());
+    const q = frame === 0 || andando ? j.q : frame, h = f.fh * j.sy;
+    ctx.drawImage(f.img, q * f.fw, side * f.fh, f.fw, f.fh, Math.round((wx - f.fw / 2) * sc + ox), Math.round((wy + 3 + j.dy) * sc - h * sc + oy), Math.round(f.fw * sc), Math.round(h * sc));
   }
   function drawCapi(e, x, y) {
     const wx = x * TS, wy = y * TS;
@@ -1913,7 +1952,7 @@
     const moving = !!e.path;
     const frame = moving ? 1 + (Math.floor(e.walk * 4) % 2) : 0;
     blit(A.spr.shadow, wx - 5, wy + 1);
-    { const f = bichoIa('b_capivara'); if (f) { poeBicho(f, frame, e.dir ? 1 : 0, wx, wy); return; } }   // 0.49.2
+    { const f = bichoIa('b_capivara'); if (f) { poeBicho(f, 0, sideOf('k' + e.id, e) === 3 ? 1 : 0, wx, wy, moving, e.walk, e.id); return; } }   // 0.49.2 (0.49.5: com vida)
     ctx.drawImage(sh, frame * fw, e.dir * fh, fw, fh, Math.round((wx - fw / 2) * sc + ox), Math.round((wy - 6) * sc + oy), Math.round(fw * sc), Math.round(fh * sc));
   }
   // lança no ar: 0,3 s de voo, em arco; a flecha (Etapa 8) vai reta e mais rápida, com as penas vermelhas
@@ -2053,6 +2092,7 @@
     if (afastado.size > 3000) afastado.clear();
   }
   R.sheetIa = (k) => sheetIa(k);   // 0.49.4: para os testes
+  R.bichoIa = (k) => bichoIa(k);   // 0.49.5: para os testes
   function drawPerson(S, p, x, y, now) {
     const st = G.Family.stage(S, p), kid = st === 'crianca';
     const iaF = A.visual === 'novo' && R.ia ? sheetIa(tipoIa(S, p, st)) : null;   // 0.49 (0.49.4: dormindo também)

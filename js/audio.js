@@ -41,6 +41,7 @@
     started = true;
     startAmbient();
     carregaGravado();
+    carregaAmostras();   // 0.49.5
     loop();
   };
   function build(c) {
@@ -356,7 +357,8 @@
     lastPlay[name] = now;
     const wet = { nivel: 0.6, dom: 0.5, ungir: 0.5, converte: 0.5, consagrar: 0.6, criar: 0.6, saber: 0.6, bencao: 0.4, nascimento: 0.5, morte: 0.6, descoberta: 0.4, era: 0.5, cura: 0.5, revelacao: 0.6, oracao: 0.5, atendida: 0.4, obrigado: 0.4, uivo: 0.5, lua: 0.5, canto: 0.4, arcoiris: 0.5, estrela: 0.4, esturro: 0.45, velorio: 0.6, enterro: 0.4, flores: 0.4, finados: 0.6, rito: 0.5, visao: 0.6, respBoa: 0.5, respMeio: 0.5, respMedo: 0.6, conto: 0.4,
       crimeGrave: 0.5, julgChama: 0.4, julgCond: 0.5, castSonho: 0.6, perdao: 0.6, verdade: 0.6, lider: 0.4, partida: 0.5, vilaNova: 0.5, aviso: 0.4, injusto: 0.5 }[name] || 0.1;
-    SFX[name](now + 0.02 + (delay || 0), out(bus.sfx, p.pan, wet), p.g * (vol === undefined ? 1 : vol));
+    const o = out(bus.sfx, p.pan, wet), v = p.g * (vol === undefined ? 1 : vol), t0 = now + 0.02 + (delay || 0);
+    if (!tocaAmostra(name, t0, o, v)) SFX[name](t0, o, v);   // 0.49.5: a gravada, se carregou
   };
   A.ui = function (name) { if (name === 'click') A.sfx('clique'); };
 
@@ -494,6 +496,35 @@
           grav[k] = g;
         }).catch(() => { /* fica o sintetizado */ });
     }
+  }
+  // 0.49.5: efeitos gravados (Ninja Adventure, de pixel-boy, e Kenney; CC0, ver CREDITOS.md). Cada nome tem uma ou
+  // mais variantes; toca uma ao acaso, com o tom um pouco mudado, para não soar repetido. Enquanto não carrega (ou se
+  // não carregar), fica o sintetizado
+  const AMOSTRA = {
+    clique: [['clique1', 'clique3'], 0.35], machado: [['machado1', 'machado2'], 0.55], agua: [['agua1', 'agua2', 'agua3'], 0.45],
+    peixe: [['gota', 'agua2'], 0.5], fogo: [['fogo1', 'fogo2'], 0.5], fogoPosto: [['fogo2'], 0.6], acerto: [['acerto1', 'acerto2'], 0.5],
+    revoada: [['asas1', 'asas2'], 0.45], cura: [['cura1', 'cura2'], 0.5], bencao: [['bencao1', 'bencao2'], 0.45],
+    descoberta: [['descoberta'], 0.4], nivel: [['nivel'], 0.4], meta: [['meta'], 0.4], obra: [['obra2', 'obra1'], 0.45], trovao: [['trovao'], 0.8],
+  };
+  const amostra = {};
+  function carregaAmostras() {
+    if (typeof fetch !== 'function' || location.protocol === 'file:') return;
+    const pedidos = {};
+    for (const k in AMOSTRA) for (const f of AMOSTRA[k][0]) {
+      pedidos[f] = pedidos[f] || fetch('som/sfx/' + f + '.mp3').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then((b) => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
+      pedidos[f].then((buf) => { (amostra[k] = amostra[k] || []).push(buf); }).catch(() => { /* fica o sintetizado */ });
+    }
+  }
+  function tocaAmostra(name, t, o, v) {
+    const l = amostra[name]; if (!l || !l.length) return false;
+    const s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = l[Math.floor(Math.random() * l.length)];
+    s.playbackRate.value = 0.94 + Math.random() * 0.12;
+    g.gain.value = AMOSTRA[name][1] * v;
+    s.connect(g); g.connect(o); s.start(t);
+    voices++; s.onended = () => { voices--; try { g.disconnect(); } catch (e) { /* já solto */ } };
+    return true;
   }
   const gravOk = () => GRAV.every((k) => grav[k]);
   function startAmbient() {
@@ -672,7 +703,7 @@
   }
   // 0.23: nas horas calmas, faixas gravadas (cynicmusic, CC0) com silêncio entre elas; festa, perigo, história e
   // flauta seguem gerados, porque acompanham o momento
-  const FAIXAS = ['another-august', 'november-snow', 'happy-lullaby', 'town-theme'];
+  const FAIXAS = ['another-august', 'november-snow', 'happy-lullaby', 'town-theme', 'vila-calma', 'paz', 'sossego', 'vila', 'ensolarado', 'clareira', 'sonho'];   // 0.49.5: + Ninja Adventure
   const CALMO = { dia: 1, tarde: 1, noite: 1, inverno: 1 };
   let faixa = null;
   function faixaTick(t, calmo) {

@@ -21,6 +21,21 @@ todas **CC0 (domínio público)**: livres para uso comercial, sem obrigação de
 - Happy Lullaby (song17): https://opengameart.org/content/happy-lullaby-song17
 - Town Theme RPG: https://opengameart.org/content/town-theme-rpg
 
+## Efeitos sonoros (0.50.1), em `som/sfx/`
+Tocados por `js/audio.js` (tabela AMOSTRA); se um arquivo não carregar, o jogo usa o som sintetizado de antes.
+- **Ninja Adventure Asset Pack**, de pixel-boy e AAA: https://pixel-boy.itch.io/ninja-adventure-asset-pack. **CC0 1.0**.
+  acerto1/2 = Sounds/Hit & Impact/Hit1, Hit2; agua1/2/3 = Sounds/Elemental/Water1, Water2, Water5; asas1/2 = Sounds/Creature/Wings, Wings2;
+  bencao1/2 = Sounds/Magic & Skill/Magic1, Spirit; cura1/2 = Magic & Skill/Heal, Heal2; fogo1/2 = Elemental/Fire, Fire2;
+  gota = Elemental/WaterDrop; obra1 = Sounds/Bonus/Bonus; trovao = Sounds/Ambient/Storm (cortado em 3,5 s);
+  descoberta = Jingles/Secret1; meta = Jingles/Success1; nivel = Jingles/LevelUp1.
+- **Interface Sounds**, de Kenney: https://kenney.nl/assets/interface-sounds. **CC0 1.0**. clique1 = click_001; clique3 = select_001.
+- **RPG Audio**, de Kenney: https://kenney.nl/assets/rpg-audio. **CC0 1.0**. machado1 = chop; machado2 = knifeSlice; obra2 = bookPlace1.
+- Todos convertidos para mp3 mono; os pacotes originais, com a licença, ficam fora do jogo, em `GODS/pacotes/`.
+
+## Música (0.50.1), em `som/musica/`, do Ninja Adventure (CC0 1.0)
+- vila-calma = 33 - Calm Village; paz = 5 - Peaceful; sossego = 27 - Chill; vila = 36 - Village;
+  ensolarado = 31 - Sunny; clareira = 11 - Clearing; sonho = 22 - Dream.
+
 ## Fontes (SIL Open Font License 1.1)
 - Pixelify Sans e Crimson Pro (Google Fonts, cópias do fontsource); Jersey 10, The Soft Type Project (só os números, em `css/digits.css`).
   Desde a 0.41 elas vão dentro do jogo, em `css/fonts.css`; o texto da licença está em `licencas/OFL-fontes.txt`.
