@@ -806,3 +806,15 @@ body[data-fresh] #p-pessoa { pointer-events: none; }   /* acabou de abrir com um
 body:not([data-mode="game"]) .tilt { display: none; }
 .menu-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .menu-check input { accent-color: var(--gold); width: 16px; height: 16px; }
+
+/* 0.50: a volta depois dos séculos: o estado da lembrança de Deus e o que o povo diz */
+.away-mito { margin: 8px 0 10px; padding: 10px 12px; border: 2px solid var(--edge); border-radius: 6px; background: rgba(0,0,0,0.22); font-size: 13px; line-height: 1.45; }
+.away-mito p { margin: 6px 0; }
+.away-mito h3 { margin: 10px 0 4px; color: var(--gold); }
+.mito-tracos { margin: 0; padding-left: 18px; font-family: var(--story); font-style: italic; color: #d9c7a3; }
+.mito-tracos li { margin: 3px 0; }
+.mito-estado { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.mito-estado b { font-size: 15px; padding: 1px 8px; border-radius: 4px; background: var(--gold); color: var(--night); }
+.mito-deturpado b { background: var(--ember); color: #fff; }
+.mito-lenda b { background: var(--muted); color: var(--night); }
+.mito-esquecido b { background: var(--blood); color: #fff; }

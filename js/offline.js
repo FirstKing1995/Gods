@@ -22,7 +22,7 @@
   Off.minutesFor = function (awayMs, S) {
     if (!(awayMs > C.OFFLINE_MIN_SEC * 1000)) return 0;
     const perRealSec = C.DAY_MIN / C.OFFLINE_SEC_PER_DAY * Off.rate(S);
-    return Math.min(awayMs / 1000 * perRealSec, C.OFFLINE_MAX_DAYS * C.DAY_MIN);
+    return Math.min(awayMs / 1000 * perRealSec, G.Seculos ? G.Seculos.maxMinutes() : C.OFFLINE_MAX_DAYS * C.DAY_MIN);   // 0.50: sem o teto de 300 dias
   };
 
   // ---------- a memória da aldeia para uma estação ----------
@@ -61,10 +61,10 @@
         const age = G.Family.age(S, p);
         if (age < 12) continue;
         const f = age < 18 ? 1.5 : 1;
-        for (const k in b.sk) if (b.sk[k] > 0) p.skills[k] = (p.skills[k] || 0) + b.sk[k] * f;
+        for (const k in b.sk) if (b.sk[k] > 0) p.skills[k] = (p.skills[k] || 0) + b.sk[k] * f * (job.mult || 1);
       }
       // a prática das descobertas que o povo já vinha treinando (a ideia em si sai nos ganchos do dia, como sempre)
-      if (b.prat > 0 && S.tech) { const pr = S.tech.prat; for (const id in pr) if (!S.tech.known[id]) pr[id] += b.prat; }
+      if (b.prat > 0 && S.tech) { const pr = S.tech.prat; for (const id in pr) if (!S.tech.known[id]) pr[id] += b.prat * (job.mult || 1); }
     }
     if (G.Soc && S.soc) G.Soc.casaFechado(S);   // 0.16: a casa que falta é marcada também com o jogo fechado
     buildDay(job, b);
@@ -106,7 +106,8 @@
     if (!(S.vontades.construir | 0)) return;
     const workers = workersOf(S);
     if (!workers) return;
-    let min = Math.max(b ? b.build || 0 : 0, Math.min(workers, 4) * 90), fetch = Math.min(workers, 6) * 5;
+    const mult = job.mult || 1;   // 0.50: no salto, o dia resumido vale pelo passo inteiro
+    let min = Math.max(b ? b.build || 0 : 0, Math.min(workers, 4) * 90) * mult, fetch = Math.min(workers, 6) * 5 * mult;
     for (let guard = 0; guard < 6 && min > 0; guard++) {
       Sim.refresh(S);
       const j = S.ctx.job;
@@ -116,7 +117,7 @@
       for (const k in miss) {
         let take = Math.min(miss[k], S.stock[k] || 0);
         if (take > 0) S.stock[k] -= take;
-        if (take < miss[k] && RAW[k] && fetch > 0) { const f = Math.min(miss[k] - take, fetch); fetch -= f; take += f; }
+        if (take < miss[k] && (RAW[k] || job.sec) && fetch > 0) { const f = Math.min(miss[k] - take, fetch); fetch -= f; take += f; }
         if (take > 0) j.have[k] = (j.have[k] || 0) + take;
         left += miss[k] - take;
       }
@@ -185,6 +186,14 @@
     S.safe = true;
     Off.last = job; job.wall0 = now();   // para os testes e a medida
     Sim().refresh(S);
+    // 0.50: ausência longa: primeiro os séculos (seculos.js), depois os últimos dias pelo jeito de sempre
+    const salto = G.Seculos ? G.Seculos.plano(S, tEnd - t0) : 0;
+    if (salto > 0) { job.mode = 'salto'; job.saltoAte = t0 + salto; G.Seculos.inicio(S, job); return job; }
+    return planeja(job, t0);
+  };
+  function planeja(job, t0) {
+    const S = job.S, tEnd = job.tEnd;
+    job.mode = 'full'; job.until = tEnd; job.kind = 'tail'; job.tailStart = t0; job.mids = []; job.planned = false;
     if (tEnd - t0 <= 6 * 60) return job;   // saiu um instante: tudo inteiro
     job.tailStart = tEnd - TAIL;
     // aldeia sem memória: os dois primeiros dias inteiros (até passar a segunda meia-noite), para ela se conhecer
@@ -225,6 +234,25 @@
     const S = job.S, t0 = now();
     const over = () => now() - t0 > maxMs;
     while (!job.done && !S.over) {
+      if (job.mode === 'salto') {   // 0.50: os séculos, um passo por vez (um dia resumido de verdade e o resto contado)
+        const Sc = G.Seculos, tA = now();
+        while (S.t < job.saltoAte && !S.over && !job.stop) {
+          Sc.antes(S, job);
+          S.resumido = true; job.mult = Sc.PASSO_D; job.bk = {};
+          const fim = Math.min(job.saltoAte, S.t + DAY);
+          while (S.t < fim && !S.over) { const d = dawnIdx(S.t); Sim().step(S, Math.min(60, fim - S.t)); if (dawnIdx(S.t) !== d) replayDay(job); }
+          job.mult = 1;
+          Sc.depois(S, job);
+          S.events.length = 0;
+          if (over()) break;
+        }
+        job.msSalto = (job.msSalto || 0) + now() - tA;
+        if (S.t < job.saltoAte && !S.over && !job.stop) break;   // a fatia de tempo acabou
+        endRest(job); Sc.fim(S, job); job.bk = {};
+        if (job.stop) { job.tEnd = S.t; job.done = true; break; }
+        planeja(job, S.t);
+        continue;
+      }
       if (job.stop) { job.done = true; break; }
       if (job.mode === 'full') {
         // trecho inteiro: a simulação de sempre, em modo seguro
@@ -279,6 +307,7 @@
     const S = job.S, before = job.before;
     job.wall = now() - job.wall0;
     endRest(job);
+    if (job.sec && !job.sec.fechado && G.Seculos) G.Seculos.fim(S, job);   // 0.50
     S.events.length = 0;
     S.safe = false;
     for (const p of S.people) p.prayer = null;
@@ -293,6 +322,7 @@
       built: S.buildings.filter((b) => b.built).length - before.built,
       alive: alive.map((p) => ({ name: p.name, saude: Math.round(p.needs.saude), humor: p.mood })),
       born: (S.stats.births || 0) - before.births, planned: job.total / C.DAY_MIN,
+      seculos: job.sec && G.Seculos ? G.Seculos.resumo(S, job) : null,   // 0.50
       early: !!job.stop, cut: !!job.cut, ms: Math.round(job.spent), daysFull: +job.daysFull.toFixed(1), daysRest: job.daysRest,
     };
   };
