@@ -2304,7 +2304,9 @@
   UI.awayProgress = function (f, minutes, job) {
     const total = Math.max(1, Math.round(minutes / C.DAY_MIN));
     $('#away-title').textContent = 'Enquanto você esteve fora…';
-    $('#away-lead').textContent = 'O mundo está seguindo: dia ' + Math.min(total, Math.round(total * f)) + ' de ' + total + '.';
+    const anos = Math.round(total / C.YEAR_DAYS);   // 0.50: séculos contam em anos
+    $('#away-lead').textContent = anos >= 3 ? 'O mundo está seguindo: ano ' + Math.min(anos, Math.round(anos * f)) + ' de ' + anos + '.' : 'O mundo está seguindo: dia ' + Math.min(total, Math.round(total * f)) + ' de ' + total + '.';
+    if ($('#modal-away').hidden) $('#away-mito').hidden = true;
     $('#away-bar').hidden = false;
     $('#away-bar i').style.width = (f * 100).toFixed(1) + '%';
     if ($('#modal-away').hidden) { $('#away-stats').innerHTML = ''; $('#away-chron').innerHTML = ''; }
@@ -2320,7 +2322,7 @@
     $('#away-bar').hidden = true; $('#away-ok').hidden = false; $('#away-now').hidden = true;
     const days = Math.round(r.days), plan = Math.round(r.planned || r.days);
     const span = 'de ' + Sim.dateText(r.from).toLowerCase() + ' até ' + Sim.dateText(r.to).toLowerCase() + '.';
-    const nd = (n) => n + (n === 1 ? ' dia' : ' dias');
+    const nd = (n) => (n >= 3 * C.YEAR_DAYS ? Math.round(n / C.YEAR_DAYS) + ' anos' : n + (n === 1 ? ' dia' : ' dias'));   // 0.50: muito tempo, em anos
     $('#away-lead').textContent = days < 1 ? (r.early ? 'Você entrou logo: passaram poucas horas.' : 'Passaram poucas horas. O povo seguiu a vida.') :
       r.early && plan > days ? 'Você entrou antes do fim: passaram ' + nd(days) + ' dos ' + plan + ', ' + span :
       r.cut && plan > days ? 'Este aparelho não deu conta de tudo: passaram ' + nd(days) + ' dos ' + plan + ', ' + span :
@@ -2335,10 +2337,26 @@
       const d = r.stockAfter[k] - r.stockBefore[k];
       return `<dt><img class="ico" src="${ic(k)}" alt="">${RES_NAME[k]}</dt><dd>${r.stockAfter[k]} <span class="small muted">(${d >= 0 ? '+' : ''}${d})</span></dd>`;
     }).join('') + (many ? weak : r.alive).map(row).join('');
+    awayMito(r.seculos);   // 0.50
     $('#away-chron').innerHTML = r.newChron.slice().reverse().map((c) => `<li><span class="when">${esc(Sim.dateText(c.t))}</span><span class="what">${esc(c.text)}</span></li>`).join('');
     $('#modal-away').hidden = false;
     $('#away-ok').onclick = () => { $('#modal-away').hidden = true; if (onOk) onOk(); };
   };
+  // 0.50: os séculos sem Deus: quanto passou, a idade do povo, e o que lembram de você (ou não)
+  function awayMito(z) {
+    const el = $('#away-mito');
+    if (!z || !G.Seculos) { el.hidden = true; el.innerHTML = ''; return; }
+    const E = G.Seculos.ESTADO[z.estado] || G.Seculos.ESTADO.lembrado;
+    const idade = z.mudouIdade ? 'O povo saiu da ' + esc(z.idade0) + ' e chegou à ' + esc(z.idade) + '.' : 'O povo segue na ' + esc(z.idade) + '.';
+    el.innerHTML = `<div class="mito-estado mito-${esc(z.estado)}"><b>${esc(E.nome)}</b><span>${esc(E.txt)}</span></div>` +
+      `<p>Passaram ${z.anos} anos sem você. Nasceram ${z.nasc} e morreram ${z.mort}; eram ${z.pop0}, agora são ${z.pop}. ${idade}` +
+      (z.vivoViu ? ' Ainda vive quem viu você agir.' : ' Ninguém que viu você agir está vivo.') + '</p>' +
+      (z.chamam !== z.nome ? `<p>O povo chama você de <b>${esc(z.chamam)}</b>. Seu nome era ${esc(z.nome)}.</p>` : '') +
+      (z.tracos.length ? '<h3>O que dizem de você</h3><ul class="mito-tracos">' + z.tracos.map((t) => `<li>${esc(t)}</li>`).join('') + '</ul>' : '') +
+      (z.rival ? `<p>Outra crença ocupou o seu lugar: ${esc(z.rival)}.</p>` : '') +
+      (z.estado !== 'lembrado' ? '<p class="small muted">Para reconquistar a fé, aja onde o povo vê. A cada três atos vistos, um engano se desfaz. Um sonho de revelação ou um sermão devolvem o seu nome verdadeiro.</p>' : '');
+    el.hidden = false;
+  }
   UI.busy = function (text) {
     $('#away-title').textContent = text || 'Enquanto você esteve fora…';
   };
