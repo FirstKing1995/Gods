@@ -1155,6 +1155,21 @@ body.tema-claro .float { text-shadow: 0 1px 0 #fff, 0 0 6px rgba(255, 255, 255, 
 body.tema-claro .meter button::before { border-color: #e2c697; }
 body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8; border-radius: 12px; }
 
+/* ---------- 0.54: o menu em abas ---------- */
+.menu { width: 288px; }
+.menu-abas { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--night); }
+.menu-abas button { min-height: 32px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-weight: 700; font-size: 13px; cursor: pointer; }
+.menu-abas button[aria-selected="true"] { background: var(--panel-2); color: var(--text); box-shadow: 0 1px 3px rgba(60, 35, 20, 0.18); }
+.menu-aba { display: grid; gap: 8px; min-width: 0; }
+.menu-aba > * { min-width: 0; }
+.menu-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.menu-sair { margin-top: 4px; }
+.menu-aba .menu-sound { border-top: 0; padding-top: 0; }
+.menu-aba .keys { line-height: 1.6; }
+/* 0.54: a frase do título virou uma pergunta: serifada, itálica, sem caixa alta */
+#scr-title .logo-sub.pergunta { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 600; text-transform: none; letter-spacing: 0.01em; font-size: clamp(17px, 1.6vw, 21px); color: #fbeccb; }
+@media (max-width: 760px) { #scr-title .logo-sub.pergunta { font-size: 16px; letter-spacing: 0; } }
+
 </style>
 <canvas id="view" aria-label="Mundo do jogo"></canvas>
 <div id="tilt-a" class="tilt" hidden aria-hidden="true"></div><div id="tilt-b" class="tilt" hidden aria-hidden="true"></div>
@@ -1167,7 +1182,7 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
   <div class="title-card">
     <div class="logo">
       <h1 class="wordmark"><img class="logo-img" src="arte/logo.webp" alt="Gods" width="889" height="408" onerror="this.remove()"><span>Gods</span></h1>
-      <p class="logo-sub"><i></i>Um casal · um lugar · todas as eras<i></i></p>
+      <p class="logo-sub pergunta"><i></i>Que tipo de Deus você é?<i></i></p>
     </div>
     <div class="title-actions">
       <p class="title-lede">Você escolhe onde eles chegam. O resto, eles aprendem: o fogo, a casa, o luto, a fé em você.</p>
@@ -1466,20 +1481,23 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
 
   <div id="menu" class="panel menu" hidden role="dialog" aria-label="Menu">
     <div class="menu-head"><h2>Menu</h2><button id="menu-close" class="btn btn-small" aria-label="Fechar o menu">Fechar</button></div>
-    <button id="menu-save" class="btn btn-small">Salvar agora</button>
-    <button id="menu-export" class="btn btn-small" title="Baixa um arquivo com este mundo, para guardar ou levar a outro aparelho">Exportar mundo</button>
-    <button id="menu-title" class="btn btn-small">Voltar ao título</button>
+    <div class="menu-abas" role="tablist" aria-label="Partes do menu">
+      <button type="button" role="tab" data-aba="jogo" aria-selected="true">Jogo</button>
+      <button type="button" role="tab" data-aba="tela" aria-selected="false">Tela</button>
+      <button type="button" role="tab" data-aba="som" aria-selected="false">Som</button>
+      <button type="button" role="tab" data-aba="atalhos" aria-selected="false">Atalhos</button>
+    </div>
+    <section class="menu-aba" data-aba="jogo" role="tabpanel">
+    <div class="menu-acoes">
+      <button id="menu-save" class="btn btn-small">Salvar agora</button>
+      <button id="menu-export" class="btn btn-small" title="Baixa um arquivo com este mundo, para guardar ou levar a outro aparelho">Exportar mundo</button>
+    </div>
     <p id="save-status" class="small muted">O jogo salva sozinho a cada minuto.</p>
     <label class="small muted" for="menu-narr">Narrador</label>
     <select id="menu-narr" class="select"></select>
     <p id="narr-desc" class="small muted"></p>
     <label class="small muted" for="menu-offline">Tempo com o jogo fechado</label>
     <select id="menu-offline" class="select"></select>
-    <label class="small muted" for="menu-visual">Visual</label>
-    <select id="menu-visual" class="select"><option value="novo">Novo: cores vivas e sombras</option><option value="classico">Clássico</option></select>
-    <label class="small muted" for="menu-tema">Interface</label>
-    <select id="menu-tema" class="select"><option value="claro">Clara: creme e mel</option><option value="madeira">Madeira: escura</option></select>
-    <label class="small muted menu-check"><input type="checkbox" id="menu-tilt"> Efeito miniatura (bordas desfocadas)</label>
     <label class="small muted" for="menu-tom">Tom do mundo</label>
     <select id="menu-tom" class="select">
       <option value="leve">Leve: sem noites picantes</option>
@@ -1487,13 +1505,26 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
       <option value="adulto">Adulto (+18): sem rodeio</option>
     </select>
     <p id="tom-desc" class="small muted"></p>
+    <button id="menu-title" class="btn btn-small menu-sair">Voltar ao título</button>
+    </section>
+    <section class="menu-aba" data-aba="tela" role="tabpanel" hidden>
+    <label class="small muted" for="menu-visual">Visual do mundo</label>
+    <select id="menu-visual" class="select"><option value="novo">Novo: cores vivas e sombras</option><option value="classico">Clássico</option></select>
+    <label class="small muted" for="menu-tema">Interface</label>
+    <select id="menu-tema" class="select"><option value="claro">Clara: creme e mel</option><option value="madeira">Madeira: escura</option></select>
+    <label class="small muted menu-check"><input type="checkbox" id="menu-tilt"> Efeito miniatura (bordas desfocadas)</label>
+    </section>
+    <section class="menu-aba" data-aba="som" role="tabpanel" hidden>
     <div class="menu-sound" role="group" aria-label="Som">
       <label class="chk"><input type="checkbox" id="snd-on"> Som</label>
       <label class="small muted" for="snd-music">Música</label><input type="range" id="snd-music" min="0" max="100" step="5">
       <label class="small muted" for="snd-amb">Ambiente</label><input type="range" id="snd-amb" min="0" max="100" step="5">
       <label class="small muted" for="snd-sfx">Efeitos</label><input type="range" id="snd-sfx" min="0" max="100" step="5">
     </div>
+    </section>
+    <section class="menu-aba" data-aba="atalhos" role="tabpanel" hidden>
     <p class="small muted keys">Espaço pausa · 1 a 5 velocidade · F fogueira · B barraca · G armazém · M moquém · J jirau · O forno · K marcenaria · L tecelagem · H roça · Y curral · P caminho · X cerca · Q calor · R raio · U chuva · E cura · V revelação · Z bênção · C crônica · T árvore · I descobertas · N som · Esc fecha · roda do mouse aproxima</p>
+    </section>
   </div>
 
   <div id="stock" class="panel stock" aria-label="Estoque"></div>
@@ -1723,7 +1754,7 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
 (function (G) {
   'use strict';
   G.CFG = {
-    VERSION: '0.54.1',
+    VERSION: '0.54.2',
     VOZ_FE: 3,           // 0.24: fé que a primeira conversa do dia com Deus dá a cada pessoa
     // 0.14: com mais de CHRON_GRANDE vivos, nascimento não pausa o jogo nem vai um a um para a Crônica (fica o resumo do ano)
     CHRON_GRANDE: 40,
@@ -32492,6 +32523,12 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
     $('#btn-menu').innerHTML = '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><rect y="1" width="16" height="2" fill="currentColor"/><rect y="6" width="16" height="2" fill="currentColor"/><rect y="11" width="16" height="2" fill="currentColor"/></svg>';
     $('#btn-menu').addEventListener('click', () => { $('#menu').hidden = !$('#menu').hidden; });
     $('#btn-rotina').addEventListener('click', () => UI.rotina());   // 0.54
+    { // 0.54: o menu em abas
+      const abas = document.querySelectorAll('.menu-abas [data-aba]'), partes = document.querySelectorAll('.menu-aba');
+      const abre = (k) => { abas.forEach((b) => b.setAttribute('aria-selected', b.dataset.aba === k ? 'true' : 'false')); partes.forEach((p) => { p.hidden = p.dataset.aba !== k; }); };
+      abas.forEach((b) => b.addEventListener('click', () => abre(b.dataset.aba)));
+      if (matchMedia && matchMedia('(pointer: coarse)').matches) { const at = document.querySelector('.menu-abas [data-aba="atalhos"]'); if (at) at.hidden = true; }
+    }
     $('#rotina-fechar').addEventListener('click', () => { $('#modal-rotina').hidden = true; });
     $('#menu-close').addEventListener('click', () => { $('#menu').hidden = true; });
     // tempo com o jogo fechado
