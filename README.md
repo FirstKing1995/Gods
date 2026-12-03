@@ -1,5 +1,15 @@
 # Gods · Etapa 22 (Outros jogadores) · versão 0.22
 
+## O que mudou na 0.53: a cidade que se lê
+
+Os jogos de construir cidades prendem porque a simulação explica a si mesma: dá para ver por que um bairro cresce e outro não. A 0.53 traz isso para a vila:
+- **Valor do chão.** Cada quadra tem um valor de 0 a 100 e um nível de 1 a 3 estrelas. Somam: água perto, o fogo do bairro, os serviços ao alcance (armazém, mercado, templo, escola, hospital, guarda, brigada, taberna, estátua, aqueduto, universidade), estar perto do centro, a rua aberta em volta e a rua calçada, a mata ao lado. Tiram: oficina ou curral do lado, cemitério perto, quadra quase toda água. O povo escolhe onde morar pelo valor e melhora primeiro as casas das quadras melhores.
+- **Camadas.** Em Construir → Cidade, o mapa mostra Zonas, Valor do chão (do vermelho ao verde, com as estrelas no canto), Serviços (até onde chega cada um) ou Movimento (por onde o povo anda, do amarelo ao vermelho).
+- **O porquê de cada quadra.** Passando o mouse (ou tocando) numa quadra, o painel mostra a zona, o valor, as estrelas e a conta: "água perto +8, fogo do bairro +10, rua aberta +10...".
+- **Marcos da cidade.** Acampamento, Aldeia, Povoado, Vila, Vila grande, Cidade, Cidade grande e Metrópole, por gente e quadras vivas. Cada marco vai para a Crônica e dá Poder; o painel mostra quanto falta para o próximo.
+- **A Chuva de Deus de verdade.** No lugar da gota gigante e do brilho subindo, chega a sombra de uma nuvem, cai um pé-d'água de riscos finos com respingos no chão, e o chão fica escuro de molhado e seca devagar. Os outros milagres (cura, bênção, revelação e os grandes atos) ficaram mais contidos: efeito menor, menos brilho e o tremor só de leve.
+- **Troca de estação sem tela azul.** No celular, na virada da estação o mapa inteiro ficava azul por alguns segundos enquanto o chão era repintado. Agora o chão da estação anterior continua na tela até o novo ficar pronto, pedaço por pedaço.
+
 ## O que mudou na 0.52: a cidade planejada
 
 A vila deixa de crescer amontoada em volta do centro e passa a seguir um plano, como nos jogos de construir cidades:

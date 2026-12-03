@@ -456,6 +456,13 @@
     }
   }
   R.invalidate = function () { chunks.clear(); dirty.clear(); chunkKey = ''; };
+  // 0.53.1: mudou a estação (ou o passo da neve): os pedaços do chão ficam como velhos e são refeitos aos poucos, mas
+  // continuam na tela até o novo ficar pronto. Só um mundo diferente apaga tudo
+  function trocaChave(w, key) {
+    if (key === chunkKey) return;
+    if (chunkKey.split(':')[0] !== String(w.seed)) chunks.clear();
+    chunkKey = key;
+  }
   // 0.42: troca o visual (novo ou clássico) e refaz o chão
   R.setVisual = function (v) { A.visual = v === 'classico' ? 'classico' : 'novo'; PAL = null; ovKey = ''; R.invalidate(); };
 
@@ -486,13 +493,16 @@
     }
     if (e.k === 'miracle') {
       if (e.kind === 'calor') ondas.push({ x: e.x, y: e.y, t0: performance.now() });   // 0.49.1
-      { const FXM = { cura: 'cura', bencao: 'bencao', revelacao: 'revelacao', chuva: 'chuva', consagrar: 'grande', criar: 'grande', saber: 'grande' }; if (FXM[e.kind]) R.fx(FXM[e.kind], e.x, e.y, { s: e.kind === 'calor' ? 1.2 : 1 }); if (FXM[e.kind] === 'grande') R.treme(3, 500); }   // 0.42
-      const col = e.kind === 'chuva' ? '#9fe8ff' : e.kind === 'cura' ? '#9be070' : '#fee761';
+      // 0.53: a chuva é um pé-d'água no lugar (nuvem, riscos finos, respingos, chão molhado), sem brilho subindo
+      if (e.kind === 'chuva') { aguaceiro(e.x, e.y, 9); return; }
+      // 0.53: os outros milagres, mais contidos: o efeito menor, menos brilho e o tremor só de leve
+      { const FXM = { cura: 'cura', bencao: 'bencao', revelacao: 'revelacao', consagrar: 'grande', criar: 'grande', saber: 'grande' }; if (FXM[e.kind]) R.fx(FXM[e.kind], e.x, e.y, { s: FXM[e.kind] === 'grande' ? 0.9 : 0.75 }); if (FXM[e.kind] === 'grande') R.treme(1.5, 380); }   // 0.42
+      const col = e.kind === 'cura' ? '#9be070' : '#fee761';
       // Etapa 11: os grandes atos espalham mais luz (e mais longe)
-      const big = e.kind === 'consagrar' || e.kind === 'criar' || e.kind === 'saber', n = big ? 60 : e.kind === 'bencao' ? 40 : 26, R0 = big ? 6 : e.kind === 'bencao' ? 5 : 3;
+      const big = e.kind === 'consagrar' || e.kind === 'criar' || e.kind === 'saber', n = big ? 26 : e.kind === 'bencao' ? 16 : 10, R0 = big ? 5 : e.kind === 'bencao' ? 4 : 2.5;
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2, r = Math.random() * R0 * TS;
-        spawn({ x: e.x * TS + 8 + Math.cos(a) * r, y: e.y * TS + 8 + Math.sin(a) * r, vx: 0, vy: -10 - Math.random() * 18, g: 0, life: 1.4 + Math.random() * (big ? 1.6 : 1), col: big && Math.random() < 0.3 ? '#ffffff' : col });
+        spawn({ x: e.x * TS + 8 + Math.cos(a) * r, y: e.y * TS + 8 + Math.sin(a) * r, vx: 0, vy: -6 - Math.random() * 8, g: 0, life: 1 + Math.random() * (big ? 1.2 : 0.8), col: big && Math.random() < 0.2 ? '#ffffff' : col });
       }
       return;
     }
@@ -693,7 +703,7 @@
     wind = !S ? 1 : Nw && (Nw.is(S, 'tempestade') || Nw.is(S, 'nevasca')) ? 2.4 : S.precip ? 1.5 : season === 2 ? 1.2 : 1;
     neveStep = S && A.visual === 'novo' ? neveDe(S.ck) : 0;   // 0.49
     const key = w.seed + ':' + season + ':' + neveStep;
-    if (key !== chunkKey) { chunks.clear(); chunkKey = key; }
+    trocaChave(w, key);
     ox = Math.round(W / 2 - cam.x * sc); oy = Math.round(H / 2 - cam.y * sc);
     { const tr = tremorAgora(now); if (tr > 0.3) { ox += Math.round((Math.random() * 2 - 1) * tr * dpr); oy += Math.round((Math.random() * 2 - 1) * tr * dpr); } }   // 0.42
     ctx.imageSmoothingEnabled = sc < 1;
@@ -716,7 +726,7 @@
     if (!far) for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
       const k = cx + ',' + cy;
       let c = chunks.get(k);
-      if ((!c || dirty.has(k)) && budget > 0) { budget--; dirty.delete(k); c = renderChunk(w, cx, cy, season); chunks.set(k, c); }
+      if ((!c || dirty.has(k) || c._k !== chunkKey) && budget > 0) { budget--; dirty.delete(k); c = renderChunk(w, cx, cy, season); c._k = chunkKey; chunks.set(k, c); }
       if (!c) continue;
       ctx.drawImage(c, Math.round(cx * CPX * sc + ox), Math.round(cy * CPX * sc + oy), Math.ceil(CPX * sc), Math.ceil(CPX * sc));
     }
@@ -935,6 +945,7 @@
     if (ov.beam) drawBeam(ov, now);
     if (bolts.length) drawBolts(now);
     if (ondas.length) drawOndas(now);
+    if (aguaceiros.length) drawAguaceiros(now);   // 0.53
     if (vfx.length) drawVfx(now);   // 0.42
   };
 
@@ -973,7 +984,7 @@
     const w = S.world, season = S.ck.season;
     neveStep = A.visual === 'novo' ? neveDe(S.ck) : 0;
     const key = w.seed + ':' + season + ':' + neveStep;
-    if (key !== chunkKey) { chunks.clear(); chunkKey = key; }
+    trocaChave(w, key);
     R.chaoBudget = 2;
     lastS = S; FX = frameIdx(S);
   };
@@ -982,7 +993,7 @@
     if (cx < 0 || cy < 0 || cx * CH >= w.W || cy * CH >= w.H) return null;
     const k = cx + ',' + cy;
     let c = chunks.get(k);
-    if ((!c || dirty.has(k)) && R.chaoBudget > 0) { R.chaoBudget--; dirty.delete(k); c = renderChunk(w, cx, cy, S.ck.season); chunks.set(k, c); }
+    if ((!c || dirty.has(k) || c._k !== chunkKey) && R.chaoBudget > 0) { R.chaoBudget--; dirty.delete(k); c = renderChunk(w, cx, cy, S.ck.season); c._k = chunkKey; chunks.set(k, c); }
     if (!c) return null;
     const e = chaoPx.get(k);
     if (e && e.c === c) return e.buf;
@@ -1409,6 +1420,60 @@
     ctx.fillStyle = c.ok ? col : '#e43b44';
     ctx.fillRect(cx - s / 2, cy - 1, s, 2); ctx.fillRect(cx - 1, cy - s / 2, 2, s);
     ctx.restore();
+  }
+
+  // 0.53: a Chuva de Deus é um pé-d'água no lugar: a sombra da nuvem chega, chove forte uns segundos (riscos finos
+  // tortos de vento, respingos no chão) e passa; o chão fica escuro de molhado e seca devagar
+  const aguaceiros = [], AG_DUR = 6.5, AG_SECA = 4;
+  function aguaceiro(x, y, r) {
+    const gotas = [];
+    for (let k = 0; k < 150; k++) { const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()); gotas.push({ u: Math.cos(a) * d, v: Math.sin(a) * d, h: Math.random(), s: 0.8 + Math.random() * 0.4 }); }
+    aguaceiros.push({ x: x + 0.5, y: y + 0.5, r, t0: performance.now(), last: performance.now(), gotas, resp: [] });
+  }
+  R.aguaceiro = aguaceiro;
+  function drawAguaceiros(now) {
+    for (let i = aguaceiros.length - 1; i >= 0; i--) {
+      const a = aguaceiros[i], t = (now - a.t0) / 1000, dt = Math.min(0.1, (now - a.last) / 1000);
+      a.last = now;
+      if (t >= AG_DUR + AG_SECA) { aguaceiros.splice(i, 1); continue; }
+      const cx = a.x * TS * sc + ox, cy = a.y * TS * sc + oy, R0 = a.r * TS * sc;
+      const forca = Math.min(1, t / 1.2) * Math.min(1, Math.max(0, (AG_DUR - t) / 1.8));   // chega, chove, passa
+      const molhado = Math.min(1, t / 2.5) * Math.min(1, Math.max(0, (AG_DUR + AG_SECA - t) / AG_SECA));
+      ctx.save();
+      // o chão molhado
+      let g = ctx.createRadialGradient(cx, cy, R0 * 0.2, cx, cy, R0);
+      g.addColorStop(0, 'rgba(18,34,60,' + (0.2 * molhado).toFixed(3) + ')'); g.addColorStop(1, 'rgba(18,34,60,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy, R0, R0 * 0.75, 0, 0, Math.PI * 2); ctx.fill();
+      // a sombra da nuvem, que vem chegando de lado
+      const nx = cx + (1 - Math.min(1, t / 1.2)) * R0 * 0.6 - Math.max(0, t - AG_DUR + 1.8) / 1.8 * R0 * 0.6;
+      g = ctx.createRadialGradient(nx, cy, R0 * 0.3, nx, cy, R0 * 1.15);
+      g.addColorStop(0, 'rgba(12,18,34,' + (0.26 * forca).toFixed(3) + ')'); g.addColorStop(1, 'rgba(12,18,34,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(nx, cy, R0 * 1.15, R0 * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+      // as gotas: cada uma cai até um ponto do chão dentro da mancha e ali vira respingo
+      const n = Math.round(a.gotas.length * forca), alto = 3.2 * TS * sc, px = Math.max(1, Math.round(sc * 0.5)), seg = Math.max(2, sc * 1.6);
+      ctx.fillStyle = 'rgba(190,222,246,0.55)';
+      for (let k = 0; k < a.gotas.length; k++) {
+        const d = a.gotas[k];
+        d.h -= dt * 1.9 * d.s;
+        if (d.h <= 0) {
+          if (k < n && a.resp.length < 80) a.resp.push({ x: cx + d.u * R0, y: cy + d.v * R0 * 0.75, t: 0 });
+          const an = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random());
+          d.u = Math.cos(an) * r; d.v = Math.sin(an) * r; d.h = 1;
+        }
+        if (k >= n) continue;
+        const gx = cx + d.u * R0 + d.h * alto * 0.22, gy = cy + d.v * R0 * 0.75 - d.h * alto;
+        for (let s = 0; s < 3; s++) ctx.fillRect(Math.round(gx + s * seg * 0.22), Math.round(gy - s * seg), px, Math.ceil(seg));
+      }
+      ctx.fillStyle = 'rgba(214,236,250,0.7)';
+      for (let k = a.resp.length - 1; k >= 0; k--) {
+        const s = a.resp[k];
+        s.t += dt;
+        if (s.t > 0.22) { a.resp.splice(k, 1); continue; }
+        const r = px * (1 + s.t * 10);
+        ctx.fillRect(Math.round(s.x - r), Math.round(s.y), px, px); ctx.fillRect(Math.round(s.x + r), Math.round(s.y), px, px); ctx.fillRect(Math.round(s.x), Math.round(s.y - r * 0.6), px, px);
+      }
+      ctx.restore();
+    }
   }
 
   // 0.49.1: o Calor chega como um bafo morno: três ondas suaves que se abrem do centro e somem
@@ -2655,10 +2720,39 @@
     const u = S.urbe, Ub = G.Urbe, w = S.world, PX = Ub.PX, PY = Ub.PY, Z = Ub.ZONAS;
     const tx0 = Math.floor(view.x0 / TS) - PX, ty0 = Math.floor(view.y0 / TS) - PY, tx1 = Math.ceil(view.x1 / TS) + PX, ty1 = Math.ceil(view.y1 / TS) + PY;
     const bx0 = Math.floor((tx0 - u.ox) / PX), bx1 = Math.floor((tx1 - u.ox) / PX), by0 = Math.floor((ty0 - u.oy) / PY), by1 = Math.floor((ty1 - u.oy) / PY);
-    const pulse = 0.75 + 0.25 * Math.sin(now / 300);
+    const pulse = 0.75 + 0.25 * Math.sin(now / 300), cam = ov.camada || 'zonas';
+    // 0.53: a camada Movimento (por onde o povo anda: do amarelo ao vermelho) e a de Serviços (o alcance de cada um)
+    if (cam === 'mov' && w.foot) {
+      const T0 = C.TRAIL_ON || 60;
+      for (let y = Math.max(0, ty0); y <= Math.min(w.H - 1, ty1); y++) for (let x = Math.max(0, tx0); x <= Math.min(w.W - 1, tx1); x++) {
+        const f = w.foot[y * w.W + x];
+        if (f < 3) continue;
+        const k = Math.min(1, f / T0);
+        rect(x * TS, y * TS, TS, TS, 'rgba(255,' + Math.round(220 - 170 * k) + ',' + Math.round(80 - 60 * k) + ',' + (0.22 + 0.4 * k).toFixed(2) + ')');
+      }
+    }
+    if (cam === 'serv') {
+      ctx.save();
+      for (const s of Ub.servicos(S)) {
+        const cx = s.x * TS * sc + ox, cy = s.y * TS * sc + oy, r = s.r * TS * sc;
+        ctx.fillStyle = s.t === 'fogueira' ? 'rgba(254,174,52,0.10)' : 'rgba(99,155,255,0.10)';
+        ctx.strokeStyle = s.t === 'fogueira' ? 'rgba(254,174,52,0.7)' : 'rgba(120,175,255,0.75)';
+        ctx.lineWidth = Math.max(1, sc);
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
     for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
       const z = u.z[bx + ',' + by], X = u.ox + bx * PX, Y = u.oy + by * PY;
-      if (z && Z[z]) {
+      if (cam === 'valor' && z !== 'livre' && !(bx === 0 && by === 0) && Math.max(Math.abs(bx), Math.abs(by)) <= 12) {
+        // 0.53: o valor do chão, do vermelho (ruim) ao verde (bom), e o nível em quadradinhos no canto
+        const v = Ub.valor(S, bx, by), h = Math.round(v.v * 1.2);
+        rect((X + 1) * TS, (Y + 1) * TS, (PX - 1) * TS, (PY - 1) * TS, 'hsla(' + h + ',75%,45%,' + (z ? 0.42 : 0.24) + ')');
+        for (let k = 0; k < v.nivel; k++) { rect((X + 1) * TS + 4 + k * 9, (Y + 1) * TS + 4, 7, 7, 'rgba(30,22,14,0.75)'); rect((X + 1) * TS + 5 + k * 9, (Y + 1) * TS + 5, 5, 5, '#fee761'); }
+        if (z && Z[z]) moldura((X + 1) * TS + 1, (Y + 1) * TS + 1, (PX - 1) * TS - 2, (PY - 1) * TS - 2, 2, 'rgba(' + Z[z].cor + ',0.9)');
+      } else if (z && Z[z] && cam !== 'zonas') {
+        moldura((X + 1) * TS + 1, (Y + 1) * TS + 1, (PX - 1) * TS - 2, (PY - 1) * TS - 2, 2, 'rgba(' + Z[z].cor + ',0.75)');
+      } else if (z && Z[z]) {
         rect((X + 1) * TS, (Y + 1) * TS, (PX - 1) * TS, (PY - 1) * TS, 'rgba(' + Z[z].cor + ',' + (z === 'livre' ? 0.32 : 0.26) + ')');
         moldura((X + 1) * TS + 1, (Y + 1) * TS + 1, (PX - 1) * TS - 2, (PY - 1) * TS - 2, 2, 'rgba(' + Z[z].cor + ',0.9)');
       }

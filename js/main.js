@@ -694,6 +694,7 @@
   }
   function zonaHint() {
     const hint = hintBox('zona-hint'), u = G.Urbe.init(S), Z = G.Urbe.ZONAS, r = G.Urbe.resumo(S), z = roading.zona;
+    const cam = (R.overlay.urbe && R.overlay.urbe.camada) || 'zonas', mc = G.Urbe.marco(S);   // 0.53
     const barra = (k) => { const v = Math.round((r.dem[k] || 0) * 100); return '<span class="dem" title="Procura por ' + Z[k].nome.toLowerCase() + '"><i style="height:' + Math.max(8, v) + '%;background:rgb(' + Z[k].cor + ')"></i></span>'; };
     hint.innerHTML = `<span><b>Plano da cidade.</b> ${UI.isMobile() ? 'Arraste com um dedo pelas quadras para pintar; com dois, mexe o mapa.' : 'Arraste pelas quadras para pintar a zona.'} A barrinha mostra a procura.</span>
       <span class="modes">${['res', 'civ', 'tra', 'cam', 'livre'].map((k) => `<button class="btn btn-small zbtn${z === k ? ' on' : ''}" data-zona="${k}" title="${Z[k].desc}"><b style="background:rgb(${Z[k].cor})"></b>${Z[k].nome}${k !== 'livre' ? barra(k) : ''}</button>`).join('')}
@@ -704,12 +705,27 @@
         <button class="btn btn-small${u.ruas ? ' on' : ''}" id="urbe-ruas" title="O povo abre (de terra) as ruas das quadras que ganham obra. Com pedra sobrando, calça as do centro.">Ruas ${u.ruas ? 'o povo abre' : 'paradas'}</button>
         <span class="urbe-n">${r.casas} casas · ${r.camas} camas para ${r.vivos} · ruas ${r.ruas}/${r.plano}${r.fila ? ' · ' + r.fila + ' passos na fila' : ''}</span>
       </span>
+      <span class="modes camadas" title="O que o mapa mostra">${[['zonas', 'Zonas'], ['valor', 'Valor do chão'], ['serv', 'Serviços'], ['mov', 'Movimento']].map(([k, nm]) => `<button class="btn btn-small${cam === k ? ' on' : ''}" data-camada="${k}" title="${CAMADA_DICA[k]}">${nm}</button>`).join('')}</span>
+      <span class="urbe-marco"><b>${mc.nome}</b>${mc.prox ? ` · próximo: ${mc.prox.nome} (${mc.gente}/${mc.prox.gente} pessoas, ${mc.quadras}/${mc.prox.quadras} quadras vivas)<i class="barra"><i style="width:${Math.round(100 * Math.min(1, mc.gente / mc.prox.gente, mc.quadras / mc.prox.quadras))}%"></i></i>` : ' · o maior título'}</span>
+      <span class="urbe-q" id="urbe-q">${UI.isMobile() ? 'Toque numa quadra' : 'Passe o mouse numa quadra'} para ver o valor do chão e o porquê.</span>
       <button class="btn btn-small" id="place-cancel">Pronto</button>`;
+    hint.querySelectorAll('[data-camada]').forEach((b) => { b.onclick = () => { R.overlay.urbe.camada = b.dataset.camada; roadHint(); }; });
     hint.querySelectorAll('[data-zona]').forEach((b) => { b.onclick = () => { roading.zona = b.dataset.zona || null; R.overlay.urbe.zona = roading.zona; roadHint(); }; });
     $('#urbe-on').onclick = () => { u.on = u.on ? 0 : 1; UI.toast(u.on ? 'Plano da cidade ligado: as obras novas vão para os lotes das quadras.' : 'Plano desligado: o povo volta a construir perto do que já existe.', ''); roadHint(); };
     $('#urbe-ruas').onclick = () => { u.ruas = u.ruas ? 0 : 1; UI.toast(u.ruas ? 'O povo vai abrindo as ruas do plano.' : 'As ruas do plano ficam paradas (as marcadas continuam).', ''); roadHint(); };
     $('#place-cancel').onclick = () => stopRoad();
     positionHint();
+  }
+  // 0.53: o que cada camada do plano mostra
+  const CAMADA_DICA = { zonas: 'A vocação de cada quadra e as ruas que faltam', valor: 'O quanto é bom morar em cada quadra (as estrelas são o nível): água, serviços, rua e mata somam; oficina, curral e cemitério do lado tiram', serv: 'Até onde chega cada serviço: o fogo do bairro, o templo, a escola, o mercado', mov: 'Por onde o povo anda: do amarelo ao vermelho, onde passa mais gente' };
+  // 0.53: o porquê do valor da quadra debaixo do cursor
+  function quadraInfo(q) {
+    const el = document.getElementById('urbe-q');
+    if (!el || !q) return;
+    const u = S.urbe, Z = G.Urbe.ZONAS, z = u.z[q.bx + ',' + q.by];
+    if (q.bx === 0 && q.by === 0) { el.textContent = 'A praça do centro: o fogo, o estoque e a estátua.'; return; }
+    const v = G.Urbe.valor(S, q.bx, q.by);
+    el.innerHTML = '<b>' + (z ? Z[z].nome : 'Sem zona') + ' · valor ' + v.v + ' ' + '★'.repeat(v.nivel) + '☆'.repeat(3 - v.nivel) + '</b> ' + (v.it.length ? v.it.map((x) => x[0] + ' ' + (x[1] > 0 ? '+' : '') + x[1]).join(', ') : 'nada perto ainda');
   }
   function roadHint() {
     if (roading.zona !== undefined) { zonaHint(); return; }
@@ -851,8 +867,9 @@
     if (roading.zona !== undefined) {
       const w = S.world;
       if (i < 0) { R.overlay.urbe.hover = null; return; }
-      const q = G.Urbe.quadra(S, i % w.W, (i / w.W) | 0);
+      const q = G.Urbe.quadra(S, i % w.W, (i / w.W) | 0), h0 = R.overlay.urbe.hover;
       R.overlay.urbe.hover = q; R.overlay.urbe.ok = !(q.bx === 0 && q.by === 0);
+      if (!h0 || h0.bx !== q.bx || h0.by !== q.by) quadraInfo(q);   // 0.53
       return;
     }
     if (roading.fence) {

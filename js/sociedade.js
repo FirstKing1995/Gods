@@ -1268,7 +1268,9 @@
       for (const o of Sm.upgrades(S, b)) {
         if (o.why) continue;
         const d = Sm.defOf(b.type, o.lv, o.kind), ganho = (d.cap || 0) - (Sm.def(b).cap || 0);
-        if (ganho >= 2 && (!best || ganho > best.ganho)) best = { b, kind: o.kind, ganho, cost: d.cost || {} };
+        // 0.53: no empate, melhora primeiro a casa da quadra de mais valor (a cidade sobe de nível onde o chão é bom)
+        const val = G.Urbe && S.urbe && S.urbe.on ? G.Urbe.valor(S, Math.floor((b.x + 1 - S.urbe.ox) / G.Urbe.PX), Math.floor((b.y + 1 - S.urbe.oy) / G.Urbe.PY)).v : 0;
+        if (ganho >= 2 && (!best || ganho > best.ganho || (ganho === best.ganho && val > best.val))) best = { b, kind: o.kind, ganho, val, cost: d.cost || {} };
       }
     }
     return best;

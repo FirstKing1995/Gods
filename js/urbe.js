@@ -169,6 +169,7 @@
     if (cat === 'tra' || cat === 'cam') s += Math.max(0, 2 - ring) * 4;   // na borda, sem ir longe demais (a comida e o trabalho andam a pé)
     if (z === cat) s -= 6;   // enche a quadra que já tem essa vocação antes de abrir outra
     if (z === 'res' && cat === 'civ') s += 4;
+    if (cat === 'res' && U.valor) s -= U.valor(S, bx, by).v / 12;   // 0.53: o povo prefere morar no chão de mais valor
     for (const [dx, dy] of viz4) {
       const n = u.z[(bx + dx) + ',' + (by + dy)];
       if (!n) continue;
@@ -277,6 +278,7 @@
   U.daily = function (S) {
     if (!S.world || !S.world.road || !G.Obras || !S.obras) return;
     const u = init(S);
+    if (u.on) checaMarco(S);   // 0.53: os marcos da cidade
     if (!u.on || !u.ruas) return;
     if (S.soc && S.soc.modo === 'eu') return;   // em 'Só eu marco', o povo não abre rua por conta própria
     const w = S.world, O = G.Obras;
@@ -378,6 +380,111 @@
     return { n, dem, casas: casas.length, vivos, camas, ruas, plano, fila: u.fila.length };
   };
 
+  // ---------- 0.53: o valor do chão de cada quadra ----------
+  // Como nos jogos de construir cidades, cada quadra tem um valor (0 a 100) que diz o quanto é bom morar ali: água
+  // perto, o fogo do bairro, os serviços ao alcance, a rua aberta e calçada, a mata ao lado somam; a oficina, o curral e
+  // o cemitério do lado tiram. O valor vira o nível da quadra (1 a 3 estrelas). O povo escolhe a quadra de morar pelo
+  // valor e melhora primeiro as casas das quadras melhores. Tudo à vista: a camada "Valor do chão" e o porquê de cada
+  // quadra no painel da Cidade
+  const SERV = {
+    fogueira: { r: 0, v: 10, nome: 'fogo do bairro' }, armazem: { r: 18, v: 6, nome: 'armazém' }, mercado: { r: 24, v: 12, nome: 'mercado' },
+    templo: { r: 24, v: 12, nome: 'templo' }, escola: { r: 22, v: 10, nome: 'escola' }, biblioteca: { r: 22, v: 6, nome: 'biblioteca' },
+    hospital: { r: 26, v: 12, nome: 'hospital' }, hospitalgeral: { r: 34, v: 14, nome: 'hospital' }, guarda: { r: 24, v: 8, nome: 'guarda' },
+    brigada: { r: 24, v: 8, nome: 'brigada' }, taberna: { r: 16, v: 5, nome: 'taberna' }, estatua: { r: 12, v: 6, nome: 'estátua' },
+    aqueduto: { r: 26, v: 8, nome: 'aqueduto' }, universidade: { r: 30, v: 8, nome: 'universidade' }
+  };
+  U.SERV = SERV;
+  const alcance = (S, t) => (t === 'fogueira' ? U.fogoLonge(S) : SERV[t] ? SERV[t].r : 0);
+  // os serviços de pé (para a camada "Serviços")
+  U.servicos = function (S) {
+    const l = [];
+    for (const b of S.buildings) if (b.built && SERV[b.type] && !b.demol) l.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, r: alcance(S, b.type), t: b.type });
+    return l;
+  };
+  function calcValor(S, u, bx, by) {
+    const w = S.world, X0 = u.ox + bx * PX, Y0 = u.oy + by * PY, cx = X0 + PX / 2, cy = Y0 + PY / 2, it = [];
+    const ring = Math.max(Math.abs(bx), Math.abs(by));
+    let v = 30;
+    const soma = (n, txt) => { if (n) { v += n; it.push([txt, n]); } };
+    // água: rio, lago ou mar a até 3 passos da quadra (mas a quadra não pode ser quase toda água)
+    let agua = 0, chao = 0;
+    for (let y = Y0 - 3; y <= Y0 + PY + 3; y++) for (let x = X0 - 3; x <= X0 + PX + 3; x++) {
+      if (x < 0 || y < 0 || x >= w.W || y >= w.H) continue;
+      const dentro = x > X0 && x < X0 + PX && y > Y0 && y < Y0 + PY, molha = !!G.IS_WATER[w.tile[y * w.W + x]];
+      if (molha) agua++;
+      if (dentro && !molha) chao++;
+    }
+    if (chao < (PX - 1) * (PY - 1) * 0.4) soma(-25, 'quase tudo água');
+    else if (agua) soma(8, 'água perto');
+    // os serviços ao alcance (cada tipo conta uma vez)
+    const vistos = {};
+    for (const b of S.buildings) {
+      if (!b.built || b.demol || !SERV[b.type] || vistos[SERV[b.type].nome]) continue;
+      if (Math.hypot(b.x + b.w / 2 - cx, b.y + b.h / 2 - cy) > alcance(S, b.type) + 2) continue;
+      vistos[SERV[b.type].nome] = 1;
+      soma(SERV[b.type].v, SERV[b.type].nome);
+    }
+    // o centro: perto da praça é mais procurado
+    soma(ring <= 1 ? 6 : ring === 2 ? 3 : 0, 'perto do centro');
+    // a rua: aberta em volta da quadra; calçada vale mais
+    let aberta = 0, pedra = 0, tot = 0;
+    for (let d = 0; d <= PX; d++) for (const y of [Y0, Y0 + PY]) { const x = X0 + d; if (x < 0 || y < 0 || x >= w.W || y >= w.H) continue; tot++; if (w.road[y * w.W + x] >= 2) aberta++; if (w.road[y * w.W + x] >= 3) pedra++; }
+    for (let d = 1; d < PY; d++) for (const x of [X0, X0 + PX]) { const y = Y0 + d; if (x < 0 || y < 0 || x >= w.W || y >= w.H) continue; tot++; if (w.road[y * w.W + x] >= 2) aberta++; if (w.road[y * w.W + x] >= 3) pedra++; }
+    if (tot) { soma(Math.round(10 * aberta / tot), 'rua aberta'); soma(Math.round(8 * pedra / tot), 'rua calçada'); }
+    // os vizinhos
+    let mata = 0, barulho = 0, triste = 0;
+    for (const [dx, dy] of viz4) { const n = u.z[(bx + dx) + ',' + (by + dy)]; if (n === 'livre') mata = 1; if (n === 'tra') barulho += 1; if (n === 'cam') barulho += 0.5; }
+    for (const b of S.buildings) if (b.type === 'cemiterio' && Math.hypot(b.x + 1 - cx, b.y + 1 - cy) < 9) triste = 1;
+    soma(mata ? 6 : 0, 'mata ao lado');
+    soma(-Math.round(Math.min(2, barulho) * 7), 'oficina ou curral ao lado');
+    soma(triste ? -6 : 0, 'cemitério perto');
+    v = Math.max(0, Math.min(100, Math.round(v)));
+    return { v, nivel: v >= 70 ? 3 : v >= 48 ? 2 : 1, it };
+  }
+  // guardado por dia (e refeito quando muda o número de obras): não vai no save
+  U.valor = function (S, bx, by) {
+    const u = init(S), dia = Math.floor(S.t / C.DAY_MIN), nb = S.buildings.length;
+    if (!u._vc || u._vc.dia !== dia || u._vc.nb !== nb) u._vc = { dia, nb, m: {} };
+    const k = bx + ',' + by;
+    return u._vc.m[k] || (u._vc.m[k] = calcValor(S, u, bx, by));
+  };
+
+  // ---------- 0.53: os marcos da cidade ----------
+  // A vila sobe de título com gente e quadras vivas (com obra); cada marco vai para a Crônica e dá Poder
+  U.MARCOS = [
+    { nome: 'Acampamento', gente: 0, quadras: 0, poder: 0 },
+    { nome: 'Aldeia', gente: 10, quadras: 2, poder: 15 },
+    { nome: 'Povoado', gente: 25, quadras: 4, poder: 30 },
+    { nome: 'Vila', gente: 50, quadras: 8, poder: 60 },
+    { nome: 'Vila grande', gente: 100, quadras: 14, poder: 100 },
+    { nome: 'Cidade', gente: 200, quadras: 24, poder: 160 },
+    { nome: 'Cidade grande', gente: 400, quadras: 40, poder: 250 },
+    { nome: 'Metrópole', gente: 800, quadras: 64, poder: 400 }
+  ];
+  U.vivas = function (S) {
+    const u = init(S), q = {};
+    for (const b of S.buildings) {
+      if (!b.built || U.cat(b.type) === 'esp') continue;
+      const k = bxOf(u, b.x + b.w / 2) + ',' + byOf(u, b.y + b.h / 2);
+      if (u.z[k] && u.z[k] !== 'livre') q[k] = 1;
+    }
+    return Object.keys(q).length;
+  };
+  U.marco = function (S) {
+    const u = init(S), i = u.marco || 0, M = U.MARCOS, prox = M[i + 1] || null;
+    return { i, nome: M[i].nome, prox, gente: S.people.filter((p) => p.alive && !p.fora).length, quadras: U.vivas(S) };
+  };
+  function checaMarco(S) {
+    const u = S.urbe, m = U.marco(S);
+    if (!m.prox || m.gente < m.prox.gente || m.quadras < m.prox.quadras) return;
+    u.marco = m.i + 1;
+    const Sm = Sim(), nome = m.prox.nome;
+    Sm.chron(S, 'Com ' + m.gente + ' pessoas e ' + m.quadras + ' quadras vivas, ' + (m.i === 0 ? 'o acampamento' : 'o lugar') + ' virou ' + (/^[AEIOU]/.test(nome) ? 'uma ' : nome === 'Povoado' ? 'um ' : 'uma ') + nome.toLowerCase() + '.');
+    if (G.God && S.god && m.prox.poder) G.God.gain(S, m.prox.poder);
+    S.events.push({ k: 'marco', nome, poder: m.prox.poder });
+    Sm.toast(S, 'Marco da cidade: ' + nome + '! +' + m.prox.poder + ' de Poder.', 'good');
+  }
+
   // ---------- save ----------
-  U.pack = (S) => (S.urbe ? { v: 1, on: S.urbe.on, ruas: S.urbe.ruas, calca: S.urbe.calca, ox: S.urbe.ox, oy: S.urbe.oy, z: S.urbe.z, fila: S.urbe.fila.slice(0, 4000), feitas: S.urbe.feitas || {}, cortes: S.urbe.cortes || 0, abertas: S.urbe.abertas || 0 } : null);
+  U.pack = (S) => (S.urbe ? { v: 1, on: S.urbe.on, ruas: S.urbe.ruas, calca: S.urbe.calca, ox: S.urbe.ox, oy: S.urbe.oy, z: S.urbe.z, fila: S.urbe.fila.slice(0, 4000), feitas: S.urbe.feitas || {}, cortes: S.urbe.cortes || 0, abertas: S.urbe.abertas || 0, marco: S.urbe.marco || 0 } : null);
 })(globalThis.G = globalThis.G || {});
