@@ -1069,3 +1069,18 @@ body.tema-claro .toast { border-color: #e6cda2; box-shadow: 0 6px 16px rgba(60, 
 body.tema-claro .float { text-shadow: 0 1px 0 #fff, 0 0 6px rgba(255, 255, 255, 0.8); }
 body.tema-claro .meter button::before { border-color: #e2c697; }
 body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8; border-radius: 12px; }
+
+/* ---------- 0.54: o menu em abas ---------- */
+.menu { width: 288px; }
+.menu-abas { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--night); }
+.menu-abas button { min-height: 32px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-weight: 700; font-size: 13px; cursor: pointer; }
+.menu-abas button[aria-selected="true"] { background: var(--panel-2); color: var(--text); box-shadow: 0 1px 3px rgba(60, 35, 20, 0.18); }
+.menu-aba { display: grid; gap: 8px; min-width: 0; }
+.menu-aba > * { min-width: 0; }
+.menu-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.menu-sair { margin-top: 4px; }
+.menu-aba .menu-sound { border-top: 0; padding-top: 0; }
+.menu-aba .keys { line-height: 1.6; }
+/* 0.54: a frase do título virou uma pergunta: serifada, itálica, sem caixa alta */
+#scr-title .logo-sub.pergunta { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 600; text-transform: none; letter-spacing: 0.01em; font-size: clamp(17px, 1.6vw, 21px); color: #fbeccb; }
+@media (max-width: 760px) { #scr-title .logo-sub.pergunta { font-size: 16px; letter-spacing: 0; } }

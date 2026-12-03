@@ -411,6 +411,12 @@
     $('#btn-menu').innerHTML = '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><rect y="1" width="16" height="2" fill="currentColor"/><rect y="6" width="16" height="2" fill="currentColor"/><rect y="11" width="16" height="2" fill="currentColor"/></svg>';
     $('#btn-menu').addEventListener('click', () => { $('#menu').hidden = !$('#menu').hidden; });
     $('#btn-rotina').addEventListener('click', () => UI.rotina());   // 0.54
+    { // 0.54: o menu em abas
+      const abas = document.querySelectorAll('.menu-abas [data-aba]'), partes = document.querySelectorAll('.menu-aba');
+      const abre = (k) => { abas.forEach((b) => b.setAttribute('aria-selected', b.dataset.aba === k ? 'true' : 'false')); partes.forEach((p) => { p.hidden = p.dataset.aba !== k; }); };
+      abas.forEach((b) => b.addEventListener('click', () => abre(b.dataset.aba)));
+      if (matchMedia && matchMedia('(pointer: coarse)').matches) { const at = document.querySelector('.menu-abas [data-aba="atalhos"]'); if (at) at.hidden = true; }
+    }
     $('#rotina-fechar').addEventListener('click', () => { $('#modal-rotina').hidden = true; });
     $('#menu-close').addEventListener('click', () => { $('#menu').hidden = true; });
     // tempo com o jogo fechado
