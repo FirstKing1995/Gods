@@ -1,7 +1,7 @@
 // Gods · testes da 0.30: a Idade das Navegações (o porto, o galeão, o comércio de longe, as marés, os piratas).
 // Uso: node test/navegacao-test.js
 globalThis.G = globalThis.G || {};
-for (const f of ['core', 'config', 'world', 'sim', 'family', 'life', 'tech', 'invencoes', 'obras', 'fauna', 'bichos', 'campo', 'ai', 'god', 'deus', 'narrator', 'povos', 'minas', 'memoria', 'sociedade', 'gente', 'cidade', 'regioes', 'mar', 'eras', 'avatar', 'visita', 'tribos', 'save']) require('../js/' + f + '.js');
+for (const f of ['core', 'config', 'world', 'sim', 'family', 'life', 'tech', 'invencoes', 'obras', 'urbe', 'fauna', 'bichos', 'campo', 'ai', 'god', 'deus', 'narrator', 'povos', 'minas', 'memoria', 'sociedade', 'gente', 'cidade', 'regioes', 'mar', 'eras', 'avatar', 'visita', 'tribos', 'save']) require('../js/' + f + '.js');
 const { W, Sim, CFG: C, Eras: E, Cidade: Ci, Mar: M, Family: F, God, Deus: D, Tech: T, Life: L, Campo: K, Soc: So } = G;
 const DAYM = 1440;
 

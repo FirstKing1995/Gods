@@ -925,6 +925,24 @@ body:not([data-mode="game"]) .tilt { display: none; }
 body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none; }
 @media (max-width: 600px) { .olhos-hud { left: auto; right: 8px; transform: none; min-width: 0; width: 58vw; padding: 6px 8px; font-size: 12px; } .olhos-hud .ol-botoes .btn { padding-left: 6px; padding-right: 6px; } .olhos-stick { left: 12px; bottom: 80px; width: 110px; height: 110px; } .olhos-stick .ol-pino { left: 30px; top: 30px; } }
 
+/* 0.52: o plano da cidade */
+.zona-hint .modes { flex-wrap: wrap; }
+.zona-hint .zbtn { display: inline-flex; align-items: center; gap: 5px; }
+.zona-hint .zbtn b { width: 10px; height: 10px; border-radius: 2px; display: inline-block; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.zona-hint .dem { width: 5px; height: 14px; background: rgba(0,0,0,.25); display: inline-flex; align-items: flex-end; border-radius: 1px; margin-left: 2px; }
+.zona-hint .dem i { width: 100%; display: block; }
+.zona-hint .urbe-n { font-size: 12px; opacity: .85; align-self: center; }
+.place-hint.zona-hint { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; max-width: min(640px, calc(100% - 24px)); }
+.zona-hint > span:first-child { grid-column: 1 / -1; font-size: 12px; }
+.zona-hint .modes { gap: 4px; }
+.zona-hint #place-cancel { grid-column: 2; grid-row: 2 / span 2; align-self: center; }
+@media (max-width: 600px) {
+  .place-hint.zona-hint { gap: 4px 6px; padding: 8px 10px; }
+  .zona-hint > span:first-child { font-size: 11px; }
+  .zona-hint .modes .btn-small { padding: 4px 7px; font-size: 12px; }
+  .zona-hint .urbe-n { font-size: 11px; flex-basis: 100%; }
+}
+
 </style>
 </head>
 <body data-mode="title">
@@ -1474,20 +1492,22 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
 (function (G) {
   'use strict';
   G.CFG = {
-    VERSION: '0.51.0',
+    VERSION: '0.52.0',
     VOZ_FE: 3,           // 0.24: fé que a primeira conversa do dia com Deus dá a cada pessoa
     // 0.14: com mais de CHRON_GRANDE vivos, nascimento não pausa o jogo nem vai um a um para a Crônica (fica o resumo do ano)
     CHRON_GRANDE: 40,
     SAVE_KEY: 'genesis.save.v1',
+    SAVE_VER: 52,   // 0.52: a cidade planejada e as terras largas. Mundo salvo antes disso não abre mais (todos recomeçam)
     // endereço do Web App do Google Apps Script (termina em /exec). Vazio = jogo só local.
     API_URL: 'https://script.google.com/macros/s/AKfycbzDy7z7jS8Xd9ejZINSNtR6_S7_3zmfqDaPa77NKVEoEFBY8N_F6-EHTvlsbX0-wGsQ/exec',
     CLOUD_SAVE_SEC: 180,
 
     // ---- mapa ----
     MAP: 128,
-    WORLD_GEN: 2,   // 0.18: a versão do gerador do mundo (2: com as regiões; o save antigo guarda a sua)            // 128 x 128 tiles: o tamanho dos mundos de antes da 0.16 (save sem tamanho abre com este)
+    WORLD_GEN: 3,   // 0.52: 3 = terras largas (biomas maiores, campo aberto); 2 = com as regiões
+      // 0.18: a versão do gerador do mundo (2: com as regiões; o save antigo guarda a sua)            // 128 x 128 tiles: o tamanho dos mundos de antes da 0.16 (save sem tamanho abre com este)
     // 0.16: o jogador escolhe o tamanho do mundo novo (o padrão é o grande, mais de duas vezes a área de antes)
-    MAP_SIZES: [{ n: 128, name: 'Médio' }, { n: 192, name: 'Grande' }, { n: 256, name: 'Enorme' }, { n: 384, name: 'Gigante' }], MAP_NEW: 192,
+    MAP_SIZES: [{ n: 128, name: 'Médio' }, { n: 192, name: 'Grande' }, { n: 256, name: 'Enorme' }, { n: 384, name: 'Gigante' }], MAP_NEW: 256,
     TILE: 16,            // px por tile
     CHUNK: 16,           // tiles por bloco de render
 
@@ -2370,16 +2390,22 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
       objGrid: new Int32Array(n).fill(-1), bgrid: new Int32Array(n).fill(-1),
       objs: [],
     };
+    // 0.52 (gerador 3): a terra em escala de cidade. As manchas (serra, mata, campo, lago) ficam quase duas vezes
+    // maiores, o rio corre mais longe com a mesma largura e o campo aberto fica aberto de verdade
+    const K = gen >= 3 ? 1.9 : 1, KR = gen >= 3 ? 1.5 : 1, RIO = gen >= 3 ? 0.024 / 1.5 : 0.024;
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const i = y * W + x;
         const nx = (x + 0.5) / W * 2 - 1, ny = (y + 0.5) / H * 2 - 1;
-        let e = 0.5 + 0.62 * nE.fbm(x / 58, y / 58, 5, 2, 0.5);
+        let e = 0.5 + 0.62 * nE.fbm(x / (58 * K), y / (58 * K), 5, 2, 0.5);
         const box = Math.max(Math.abs(nx), Math.abs(ny));
         const rad = Math.sqrt(nx * nx + ny * ny) / Math.SQRT2;
-        e -= U.smooth(0.62, 1.0, Math.max(box, rad * 1.05)) * 0.5 + U.smooth(0.88, 1.0, box) * 0.35;
-        const m = 0.5 + 0.65 * nM.fbm(x / 44 + 40, y / 44 - 20, 4, 2, 0.5);
-        const r = Math.abs(nR.fbm(x / 62 + 7, y / 62 - 3, 3, 2, 0.5));
+        // a ilha: no gerador 3 o mar começa mais perto da borda (mais terra para a cidade crescer)
+        if (gen >= 3) e += 0.015 - U.smooth(0.72, 1.0, Math.max(box, rad * 1.02)) * 0.55 - U.smooth(0.9, 1.0, box) * 0.35;
+        else e -= U.smooth(0.62, 1.0, Math.max(box, rad * 1.05)) * 0.5 + U.smooth(0.88, 1.0, box) * 0.35;
+        const m = 0.5 + 0.65 * nM.fbm(x / (44 * K) + 40, y / (44 * K) - 20, 4, 2, 0.5);
+        // o rio do gerador 3: a mesma conta, esticada, e o limite menor (a largura fica a mesma)
+        const r = Math.abs(nR.fbm(x / (62 * KR) + 7, y / (62 * KR) - 3, 3, 2, 0.5)) * (0.024 / RIO);
         w.elev[i] = e; w.moist[i] = m; w.riv[i] = r;
         w.tile[i] = classify(e, m, r);
       }
@@ -2416,7 +2442,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x;
       let e = w.elev[i], m = w.moist[i];
-      const clima = 0.5 + 0.7 * nC.fbm(x / 140, y / 140, 3, 2, 0.5);
+      const clima = 0.5 + 0.7 * nC.fbm(x / (140 * (w.gen >= 3 ? 1.6 : 1)), y / (140 * (w.gen >= 3 ? 1.6 : 1)), 3, 2, 0.5);
       const seco = sm(0.56, 0.7, clima) * (1 - sm(0.68, 0.74, e)), umido = sm(0.44, 0.32, clima);
       const costa = mar[i] <= 6 ? 1 - mar[i] / 7 : 0;
       const poca = nP.fbm(x / 7, y / 7, 2, 2, 0.5);
@@ -2454,7 +2480,9 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
       for (let x = 1; x < W - 1; x++) {
         const i = y * W + x, t = w.tile[i];
         if (IS_WATER[t]) continue;
-        const h = G.hash2(x, y, s + 101), hv = G.hash2(x, y, s + 202), e = w.elev[i];
+        let h = G.hash2(x, y, s + 101);
+        const hv = G.hash2(x, y, s + 202), e = w.elev[i];
+        if (w.gen >= 3 && (t === T.GRASS || t === T.DRY)) h = Math.min(0.999, h * 2);   // 0.52: no campo, metade das árvores, moitas e pedras soltas
         const v = Math.floor(hv * 3);
         const tree = (arau) => addObj(w, 'tree', x, y, { sp: arau ? 'arau' : 'broad', v });
         // Etapa 17: o que só nasce em cada região
@@ -3357,6 +3385,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
       if (def.soil && (w.tile[i] === T.SAND || w.tile[i] === T.MOUNTAIN)) return 'A roça pede terra boa: nada de areia ou pedra';   // Etapa 10
       if (w.bgrid[i] >= 0) return 'Já tem uma obra aqui';
       if (Sim.isCamp(S, i)) return 'Esse é o lugar do estoque';
+      if (S.urbe && S.urbe.on && G.Urbe && G.Urbe.cat(type) !== 'esp' && G.Urbe.ehRua(S, tx, ty)) return 'Aqui passa uma rua do plano da cidade';   // 0.52
       const o = G.W.objAt(w, i);
       if (o && o.k !== 'stump' && o.k !== 'bush') return o.k === 'tree' ? 'Tem uma árvore no caminho' : o.k === 'rock' ? 'Tem uma pedra no caminho' : 'Lugar ocupado';
     }
@@ -3411,6 +3440,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
     }
     S.buildings.push(b);
     if (G.Campo) G.Campo.wallMark(S, b, true);   // a obra é parede para bicho (Etapa 10)
+    if (G.Urbe) G.Urbe.marcou(S, b);   // 0.52: a quadra ganha vocação e as ruas dela entram na fila
     Sim.refresh(S);
     return b;
   };
@@ -3863,6 +3893,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
     if (G.Narr) G.Narr.daily(S);
     G.Tech.daily(S);
     if (G.Obras) G.Obras.daily(S);
+    if (G.Urbe) G.Urbe.daily(S);   // 0.52: as ruas do plano
     if (G.Fauna && !S.base) G.Fauna.daily(S);   // 0.28: os bichos são um só para as tribos
     if (G.Campo) G.Campo.daily(S);   // Etapa 10: roça, criação, descobertas do campo
     if (G.Minas) G.Minas.daily(S);   // Etapa 12: as descobertas da mina
@@ -6904,6 +6935,391 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
     if (G.Cidade) { const w = G.Cidade.openWhy(S, type); if (w !== null) return w; }   // Etapa 16
     return '';
   };
+})(globalThis.G = globalThis.G || {});
+
+/* ---- js/urbe.js ---- */
+/* Gods · Urbe (0.52): o plano da cidade. A vila cresce numa malha de quadras (8 × 6 de chão por dentro, com uma
+   rua de terra em volta), cada quadra com uma vocação: moradia, trabalho, serviços, campo, praça ou mata. O povo põe
+   cada obra num lote da quadra certa (as casas viradas para a rua, o quintal no meio, a oficina para fora das casas,
+   a roça na borda), abre as ruas da quadra que ganhou obra e, com pedra sobrando, calça as ruas do centro.
+   O jogador pinta as zonas e liga ou desliga o plano. Sem DOM, sem sorteio (não gasta S.rng). */
+(function (G) {
+  'use strict';
+  const C = G.CFG;
+  const U = G.Urbe = {};
+  const Sim = () => G.Sim;
+  const PX = 9, PY = 7;          // passo da malha: 8 × 6 de chão + 1 de rua
+  const IW = PX - 1, IH = PY - 1;
+  const RMAX = 12;               // até onde o povo procura lote (em quadras)
+  U.PX = PX; U.PY = PY;
+
+  // ---------- as zonas ----------
+  U.ZONAS = {
+    res: { nome: 'Moradia', cor: '120,220,90', desc: 'Casas viradas para a rua, quintal no meio' },
+    civ: { nome: 'Serviços', cor: '70,150,235', desc: 'Armazém, escola, templo, mercado: perto do centro' },
+    tra: { nome: 'Trabalho', cor: '245,160,40', desc: 'Oficinas e fábricas, longe das casas' },
+    cam: { nome: 'Campo', cor: '235,215,70', desc: 'Roças e currais, na borda' },
+    praca: { nome: 'Praça', cor: '232,220,180', desc: 'O centro, o fogo e a estátua' },
+    livre: { nome: 'Mata', cor: '20,80,40', desc: 'Ninguém constrói: fica a mata' }
+  };
+  const ESPECIAL = ['mina', 'porto', 'galeao', 'barco', 'navio', 'canoa', 'ponte', 'aqueduto', 'muralha', 'cemiterio', 'torre', 'torremagia'];
+  const QUINTAL = ['fogueira', 'moquem', 'jirau'];
+  const CAMPO = ['roca', 'curral'];
+  const TRAB = ['marcenaria', 'tecelagem', 'forno', 'ferraria', 'moinho', 'fabrica', 'usina', 'garagem', 'robotica', 'foguete', 'arsenal', 'estacao', 'bonde', 'centrodados'];
+  U.cat = function (t) {
+    if (!C.BUILD[t] || ESPECIAL.indexOf(t) >= 0) return 'esp';
+    if (C.BUILD[t].env || C.BUILD[t].ponte) return 'esp';
+    if (QUINTAL.indexOf(t) >= 0) return 'quintal';
+    if (CAMPO.indexOf(t) >= 0) return 'cam';
+    if (TRAB.indexOf(t) >= 0) return 'tra';
+    if (t === 'estatua') return 'praca';
+    if (C.BUILD[t].cap) return 'res';
+    return 'civ';
+  };
+  // a quadra aceita a obra? (sem zona: aceita o que vier, menos o quintal, que só vai onde já há vida)
+  function aceita(z, cat) {
+    if (cat === 'quintal') return z === 'res' || z === 'praca' || z === 'civ' || z === 'tra';
+    if (!z) return true;
+    if (z === 'livre') return false;
+    if (z === 'praca') return cat === 'praca' || cat === 'civ';
+    if (z === 'res' && cat === 'civ') return true;   // o serviço de esquina: armazém, escola e mercado também entram no bairro
+    return z === cat;
+  }
+
+  // ---------- estado ----------
+  function init(S) {
+    if (S.urbe && S.urbe.v) return S.urbe;
+    const u = S.urbe = Object.assign({ v: 1, on: 1, ruas: 1, z: {}, fila: [], calca: 1 }, S.urbe || {});
+    if (u.ox === undefined) { u.ox = S.camp.x - 4; u.oy = S.camp.y - 3; }
+    if (!u.z['0,0']) u.z['0,0'] = 'praca';
+    // mundo antigo: cada quadra fica com a vocação do que já tem
+    const conta = {};
+    for (const b of S.buildings) {
+      const c = U.cat(b.type);
+      if (c === 'esp' || c === 'quintal') continue;
+      const k = chave(u, b.x + b.w / 2, b.y + b.h / 2);
+      (conta[k] || (conta[k] = {}))[c] = (conta[k][c] || 0) + 1;
+    }
+    for (const k in conta) if (!u.z[k]) { const c = conta[k]; u.z[k] = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; }
+    // e as ruas delas entram na fila (onde já há obra, a rua dá a volta)
+    if (S.world && S.world.road) for (const k in conta) { const [bx, by] = k.split(',').map(Number); filaQuadra(S, bx, by); }
+    return u;
+  }
+  U.init = init;
+  U.ativo = (S) => !!(S.urbe ? S.urbe.on : 1);
+  // com o plano, as casas ficam mais espaçadas e as ruas encurtam o passo: o fogo do bairro serve uma quadra e meia
+  U.FOGO_LONGE = 15;
+  U.fogoLonge = (S) => (S.urbe && S.urbe.on ? U.FOGO_LONGE : C.SOC_FOGO_LONGE);
+  // a quadra de um ponto do mapa
+  const bxOf = (u, x) => Math.floor((x - u.ox) / PX), byOf = (u, y) => Math.floor((y - u.oy) / PY);
+  function chave(u, x, y) { return bxOf(u, x) + ',' + byOf(u, y); }
+  U.quadra = function (S, x, y) { const u = init(S); return { bx: bxOf(u, x), by: byOf(u, y), z: u.z[bxOf(u, x) + ',' + byOf(u, y)] || null }; };
+  // o canto de dentro da quadra (o primeiro chão depois da rua)
+  U.dentro = (S, bx, by) => { const u = init(S); return { x: u.ox + bx * PX + 1, y: u.oy + by * PY + 1 }; };
+  // o passo é rua do plano? (na linha da malha)
+  U.naLinha = function (S, x, y) { const u = S.urbe; if (!u) return false; return (((x - u.ox) % PX) + PX) % PX === 0 || (((y - u.oy) % PY) + PY) % PY === 0; };
+  // rua do plano numa parte que já é cidade (encosta numa quadra com zona que não é mata)
+  U.ehRua = function (S, x, y) {
+    const u = S.urbe;
+    if (!u || !u.on || !U.naLinha(S, x, y)) return false;
+    const vx = (((x - u.ox) % PX) + PX) % PX === 0, vy = (((y - u.oy) % PY) + PY) % PY === 0;
+    const bx = bxOf(u, x), by = byOf(u, y);
+    const viz = [[bx, by]];
+    if (vx) viz.push([bx - 1, by]);
+    if (vy) viz.push([bx, by - 1]);
+    if (vx && vy) viz.push([bx - 1, by - 1]);
+    for (const [a, b] of viz) { const z = u.z[a + ',' + b]; if (z && z !== 'livre') return true; }
+    return false;
+  };
+
+  // ---------- os lotes de cada tamanho dentro das 8 × 6 ----------
+  const LOTES = {};
+  function espalha(n, livre) {
+    if (n <= 1) return [Math.floor(livre / 2)];
+    const out = [];
+    for (let k = 0; k < n; k++) out.push(Math.round((k * livre) / (n - 1)));
+    return out;
+  }
+  U.lotes = function (t) {
+    if (LOTES[t]) return LOTES[t];
+    const d = C.BUILD[t], cat = U.cat(t), out = [];
+    if (!d) return (LOTES[t] = out);
+    if (cat === 'quintal') {
+      // no quintal (a faixa do meio): primeiro nos vãos entre as casas, depois no resto
+      const pref = [3, 4, 0, 7, 2, 5];
+      for (const x of pref) if (x + d.w <= IW) out.push([x, 2]);
+      for (const x of pref) if (x + d.w <= IW) out.push([x, 3]);
+    } else if (cat === 'res' && d.w === 2 && d.h === 2) {
+      // quatro casas por quadra, com folga de dois passos entre elas e o quintal no meio
+      out.push([1, 0], [5, 0], [1, 4], [5, 4]);
+    } else if (cat === 'cam' && d.w === 3 && d.h === 3) {
+      // duas roças coladas no meio da quadra: a cerca de uma serve à outra e não cai na rua
+      out.push([1, 1], [4, 1]);
+    } else {
+      const nx = Math.max(1, Math.floor((IW + 1) / (d.w + 1))), ny = Math.max(1, Math.floor((IH + 1) / (d.h + 1)));
+      if (d.w > IW || d.h > IH) return (LOTES[t] = out);
+      for (const v of espalha(ny, IH - d.h)) for (const x of espalha(nx, IW - d.w)) out.push([x, v]);
+    }
+    return (LOTES[t] = out);
+  };
+
+  // ---------- o lote serve? (as árvores do lote o povo derruba ao marcar) ----------
+  const MAX_ARV = 4;
+  function arvoresDoLote(S, t, x, y) {
+    const Sm = Sim(), why = Sm.canPlace(S, t, x, y);
+    if (!why) return [];
+    if (why !== 'Tem uma árvore no caminho') return null;
+    const d = C.BUILD[t], w = S.world, T = G.T, arv = [];
+    for (let dy = 0; dy < d.h; dy++) for (let dx = 0; dx < d.w; dx++) {
+      const tx = x + dx, ty = y + dy;
+      if (tx < 1 || ty < 1 || tx >= w.W - 1 || ty >= w.H - 1) return null;
+      const i = ty * w.W + tx;
+      if (S.seen && !S.seen[i]) return null;
+      if (G.IS_WATER[w.tile[i]]) return null;
+      if (d.soil && (w.tile[i] === T.SAND || w.tile[i] === T.MOUNTAIN)) return null;
+      if (w.bgrid[i] >= 0 || Sm.isCamp(S, i)) return null;
+      const o = G.W.objAt(w, i);
+      if (o && o.k === 'tree') arv.push(o);
+      else if (o && o.k !== 'stump' && o.k !== 'bush') return null;
+    }
+    return arv.length <= MAX_ARV ? arv : null;
+  }
+  U.serve = (S, t, x, y) => !!arvoresDoLote(S, t, x, y);
+  // derruba as árvores do lote (a madeira vai para o estoque) para a obra poder ser marcada
+  function derruba(S, o) {
+    o.k = 'stump'; o.regrow = 0;
+    G.W.refreshBlock(S.world, o.y * S.world.W + o.x);
+    S.stock.madeira = (S.stock.madeira || 0) + C.TREE_WOOD;
+    S.urbe.cortes = (S.urbe.cortes || 0) + 1;
+  }
+  U.prepara = function (S, t, x, y) {
+    if (!S.urbe) return false;
+    const arv = arvoresDoLote(S, t, x, y);
+    if (!arv) return false;
+    for (const o of arv) derruba(S, o);
+    return true;
+  };
+
+  // ---------- onde o povo põe a obra nova ----------
+  const viz4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  function nota(S, u, bx, by, cat, perto) {
+    const z = u.z[bx + ',' + by], ring = Math.max(Math.abs(bx), Math.abs(by));
+    let s = ring * 3 + (Math.abs(bx) + Math.abs(by)) * 0.15;
+    if (cat === 'res' && ring === 0) s += 8;
+    if (cat === 'tra' || cat === 'cam') s += Math.max(0, 2 - ring) * 4;   // na borda, sem ir longe demais (a comida e o trabalho andam a pé)
+    if (z === cat) s -= 6;   // enche a quadra que já tem essa vocação antes de abrir outra
+    if (z === 'res' && cat === 'civ') s += 4;
+    for (const [dx, dy] of viz4) {
+      const n = u.z[(bx + dx) + ',' + (by + dy)];
+      if (!n) continue;
+      if (n === cat) s -= 1.5;
+      if ((cat === 'tra' || cat === 'cam') && n === 'res') s += 2.5;   // oficina e curral longe das casas
+      if (cat === 'res' && (n === 'tra' || n === 'cam')) s += 2.5;
+    }
+    if (perto) {
+      const cx = u.ox + bx * PX + PX / 2, cy = u.oy + by * PY + PY / 2;
+      s += Math.hypot(cx - perto.x - perto.w / 2, cy - perto.y - perto.h / 2) / (cat === 'quintal' ? 1 : 2);
+    }
+    return s;
+  }
+  U.lugar = function (S, t, perto) {
+    const cat = U.cat(t);
+    if (cat === 'esp' || (S.urbe && !S.urbe.on)) return null;
+    const u = init(S), lotes = U.lotes(t);
+    if (!lotes.length) return null;
+    const fogo = t === 'fogueira' && perto ? U.fogoLonge(S) - 1 : 0;
+    if (!perto && (cat === 'civ' || cat === 'praca')) perto = { x: S.camp.x, y: S.camp.y, w: 2, h: 2 };   // o serviço fica perto do centro de hoje
+    const cands = [];
+    for (let r = 0; r <= RMAX; r++) for (let by = -r; by <= r; by++) for (let bx = -r; bx <= r; bx++) {
+      if (Math.max(Math.abs(bx), Math.abs(by)) !== r) continue;
+      if (!aceita(u.z[bx + ',' + by], cat)) continue;
+      cands.push({ bx, by, s: nota(S, u, bx, by, cat, perto) });
+    }
+    cands.sort((a, b) => a.s - b.s || a.by - b.by || a.bx - b.bx);
+    // o lote limpo ganha do lote com árvore se a quadra dele não for muito pior (derrubar é o último recurso)
+    let reserva = null;
+    for (const c of cands) {
+      if (reserva && c.s > reserva.s + 6) break;
+      const o = U.dentro(S, c.bx, c.by);
+      // na quadra, o lote do lado de quem pediu (o serviço do lado do centro, não no fundo da quadra)
+      const ord = perto && cat !== 'quintal' ? lotes.slice().sort((a, b) => Math.hypot(o.x + a[0] - perto.x, o.y + a[1] - perto.y) - Math.hypot(o.x + b[0] - perto.x, o.y + b[1] - perto.y)) : lotes;
+      for (const [lx, ly] of ord) {
+        const x = o.x + lx, y = o.y + ly;
+        if (fogo && Math.hypot(x - perto.x, y - perto.y) > fogo) continue;
+        const arv = arvoresDoLote(S, t, x, y);
+        if (!arv) continue;
+        if (!arv.length) return { x, y, bx: c.bx, by: c.by, urbe: 1 };
+        if (!reserva) reserva = { x, y, bx: c.bx, by: c.by, urbe: 1, s: c.s };
+      }
+    }
+    if (reserva) delete reserva.s;
+    return reserva;
+  };
+
+  // o jogador posicionando: o lote livre mais perto do cursor (até 3 passos), na quadra que aceita a obra
+  U.encaixe = function (S, t, x, y) {
+    if (!S.urbe || !S.urbe.on || U.cat(t) === 'esp') return null;
+    const u = S.urbe, d = C.BUILD[t], L0 = U.lotes(t), cat = U.cat(t);
+    if (!d || !L0.length) return null;
+    const bx = bxOf(u, x + d.w / 2), by = byOf(u, y + d.h / 2);
+    let best = null, bd = 3.01;
+    for (let j = by - 1; j <= by + 1; j++) for (let i = bx - 1; i <= bx + 1; i++) {
+      if (!aceita(u.z[i + ',' + j], cat) && !(cat === 'quintal' && !u.z[i + ',' + j])) continue;
+      const o = U.dentro(S, i, j);
+      for (const [lx, ly] of L0) {
+        const px = o.x + lx, py = o.y + ly, dd = Math.hypot(px - x, py - y);
+        if (dd < bd && !Sim().canPlace(S, t, px, py)) { bd = dd; best = { x: px, y: py }; }
+      }
+    }
+    return best;
+  };
+
+  // ---------- a obra marcada: a quadra ganha vocação e as ruas dela entram na fila ----------
+  U.marcou = function (S, b) {
+    if (!S.urbe || !S.urbe.on) return;
+    const u = S.urbe, cat = U.cat(b.type);
+    if (cat === 'esp') return;
+    const bx = bxOf(u, b.x + b.w / 2), by = byOf(u, b.y + b.h / 2), k = bx + ',' + by;
+    if (!u.z[k] && cat !== 'quintal') u.z[k] = cat;
+    if (u.z[k] === 'livre') return;
+    filaQuadra(S, bx, by);
+  };
+  function filaQuadra(S, bx, by) {
+    const u = S.urbe, w = S.world;
+    u.feitas = u.feitas || {};
+    const k = bx + ',' + by;
+    if (u.feitas[k]) return;
+    u.feitas[k] = 1;
+    const X0 = u.ox + bx * PX, Y0 = u.oy + by * PY, add = (x, y) => { if (x > 0 && y > 0 && x < w.W - 1 && y < w.H - 1) u.fila.push(y * w.W + x); };
+    for (let d = 0; d <= PX; d++) { add(X0 + d, Y0); add(X0 + d, Y0 + PY); }
+    for (let d = 1; d < PY; d++) { add(X0, Y0 + d); add(X0 + PX, Y0 + d); }
+    // a quadra longe do centro: a rua que liga (pela linha da quadra até a coluna do centro, e por ela até o centro)
+    if (Math.abs(bx) > 1 || Math.abs(by) > 1) {
+      const cx = u.ox + (bx > 0 ? PX : 0), cy = u.oy + (by > 0 ? PY : 0);
+      const yy = Y0 + (by > 0 ? 0 : PY), xx = X0 + (bx > 0 ? 0 : PX);
+      for (let x = Math.min(xx, cx); x <= Math.max(xx, cx); x++) add(x, yy);
+      for (let y = Math.min(yy, cy); y <= Math.max(yy, cy); y++) add(cx, y);
+    }
+  }
+  U.filaQuadra = (S, bx, by) => { init(S); filaQuadra(S, bx, by); };
+  // a rua daquele passo pode ser aberta? (a árvore o povo derruba; pedra, obra, água e túmulo ficam)
+  function ruaPode(S, i) {
+    const w = S.world;
+    if (w.road[i] >= 2 || w.roadJob[i]) return 0;
+    if (S.seen && !S.seen[i]) return -1;   // ainda na névoa: espera
+    if (G.IS_WATER[w.tile[i]] || w.bgrid[i] >= 0 || Sim().isCamp(S, i)) return 0;
+    if (w.fence && (w.fence[i] || (w.fenceJob && w.fenceJob[i]))) return 0;
+    const o = G.W.objAt(w, i);
+    if (o && (o.k === 'rock' || o.k === 'grave')) return 0;
+    return 1;
+  }
+  const NA_FILA = 10;   // no máximo tantos passos de rua do plano esperando o povo
+  U.daily = function (S) {
+    if (!S.world || !S.world.road || !G.Obras || !S.obras) return;
+    const u = init(S);
+    if (!u.on || !u.ruas) return;
+    if (S.soc && S.soc.modo === 'eu') return;   // em 'Só eu marco', o povo não abre rua por conta própria
+    const w = S.world, O = G.Obras;
+    // dia resumido (jogo fechado, salto de séculos): as ruas da fila ficam prontas
+    if (S.resumido) {
+      let n = 0;
+      while (u.fila.length && n < 80) {
+        const i = u.fila.shift(), ok = ruaPode(S, i);
+        if (ok < 0) { u.fila.push(i); n++; continue; }
+        if (!ok) continue;
+        const o = G.W.objAt(w, i);
+        if (o && o.k === 'tree') derruba(S, o);
+        if (o) G.W.removeObj(w, o);
+        O.setRoad(S, i, 2); n++;
+      }
+      return;
+    }
+    if (S.ctx && S.ctx.foodDays !== undefined && S.ctx.foodDays < 3) return;   // com fome, rua espera
+    let pend = S.obras.jobs.length, olhou = 0;
+    while (u.fila.length && pend < NA_FILA && olhou < 200) {
+      olhou++;
+      const i = u.fila.shift(), ok = ruaPode(S, i);
+      if (ok < 0) { u.fila.push(i); continue; }
+      if (!ok) continue;
+      const o = G.W.objAt(w, i);
+      if (o && o.k === 'tree') derruba(S, o);
+      if (O.markRoad(S, i, 2)) { pend++; u.abertas = (u.abertas || 0) + 1; }
+    }
+    // com pedra sobrando, da Idade Média em diante, o povo calça as ruas do centro
+    if (u.calca && !u.fila.length && pend < 4 && (S.stock.pedra || 0) > 120 && S.eras && (S.eras.idade || 0) >= 1) calca(S, u, 6);
+  };
+  // a avenida: a cada três quadras, a linha da malha que separa os bairros (é a primeira a ganhar pedra)
+  U.avenida = function (S, x, y) {
+    const u = S.urbe;
+    if (!u) return false;
+    const vx = (((x - u.ox) % PX) + PX) % PX === 0 && ((((x - u.ox) / PX) % 3) + 3) % 3 === 0;
+    const vy = (((y - u.oy) % PY) + PY) % PY === 0 && ((((y - u.oy) / PY) % 3) + 3) % 3 === 0;
+    return vx || vy;
+  };
+  function calca(S, u, n) {
+    const w = S.world, O = G.Obras;
+    // primeiro as avenidas das quadras já abertas, depois as ruas do centro
+    for (const passo of [0, 1]) for (const k in u.feitas || {}) {
+      if (n <= 0) return;
+      const [bx, by] = k.split(',').map(Number);
+      if (passo === 1 && Math.max(Math.abs(bx), Math.abs(by)) > 1) continue;
+      const X0 = u.ox + bx * PX, Y0 = u.oy + by * PY;
+      for (let d = 0; d <= PX && n > 0; d++) for (let e = 0; e <= PY && n > 0; e++) {
+        if (d !== 0 && d !== PX && e !== 0 && e !== PY) continue;
+        const x = X0 + d, y = Y0 + e;
+        if (x < 1 || y < 1 || x >= w.W - 1 || y >= w.H - 1) continue;
+        if (passo === 0 && !U.avenida(S, x, y)) continue;
+        const i = y * w.W + x;
+        if (w.road[i] === 2 && !w.roadJob[i] && O.markRoad(S, i, 3)) n--;
+      }
+    }
+  }
+
+  // ---------- o jogador pinta as zonas ----------
+  // z: uma das U.ZONAS, ou null para devolver a quadra ao povo (automático)
+  U.pinta = function (S, x, y, z) {
+    const u = init(S), bx = bxOf(u, x), by = byOf(u, y), k = bx + ',' + by;
+    if (bx === 0 && by === 0) return { ok: false, why: 'Essa é a praça do centro' };
+    const tem = S.buildings.filter((b) => U.cat(b.type) !== 'esp' && U.cat(b.type) !== 'quintal' && bxOf(u, b.x + b.w / 2) === bx && byOf(u, b.y + b.h / 2) === by);
+    if (z && z !== 'livre' && tem.some((b) => U.cat(b.type) !== z && !(z === 'civ' && U.cat(b.type) === 'praca'))) {
+      // pode pintar, mas avisa: o que já está de pé fica
+      u.z[k] = z;
+      return { ok: true, bx, by, aviso: 'O que já está de pé na quadra fica; as obras novas seguem a zona' };
+    }
+    if (z === 'livre' && tem.length) return { ok: false, why: 'Já tem obra nessa quadra: não dá para deixar só mata' };
+    if (!z) { if (tem.length) return { ok: false, why: 'A quadra já tem obra: fica com a vocação dela' }; delete u.z[k]; return { ok: true, bx, by }; }
+    u.z[k] = z;
+    // zona de gente pintada pelo jogador: as ruas dela entram na fila (o povo vai abrindo)
+    if (z !== 'livre') filaQuadra(S, bx, by);
+    return { ok: true, bx, by };
+  };
+
+  // ---------- o retrato da cidade (para o painel) ----------
+  U.resumo = function (S) {
+    const u = init(S), n = { res: 0, civ: 0, tra: 0, cam: 0, praca: 0, livre: 0 };
+    for (const k in u.z) n[u.z[k]] = (n[u.z[k]] || 0) + 1;
+    const Sm = Sim(), casas = S.buildings.filter((b) => Sm.def(b).cap), vivos = S.people.filter((p) => p.alive && !p.fora).length;
+    const camas = casas.reduce((a, b) => a + (b.built ? Sm.def(b).cap : 0), 0);
+    const So = G.Soc;
+    // procura, de 0 a 1, como nos jogos de cidade: o que o povo está pedindo agora
+    const dem = {
+      res: Math.max(0, Math.min(1, (vivos - camas + 3) / 8)),
+      cam: So && So.precisaRoca && So.precisaRoca(S) ? 0.9 : S.ctx && S.ctx.foodDays < 6 ? 0.5 : 0.1,
+      civ: G.Cidade && S.cidade && G.Cidade.faltas ? Math.min(1, G.Cidade.faltas(S).length * 0.4) : 0.1,
+      tra: 0.1
+    };
+    if (G.Tech) for (const t of TRAB) if (G.Tech.buildOpen(S, t) && !S.buildings.some((b) => b.type === t)) { dem.tra = Math.min(1, dem.tra + 0.3); }
+    let ruas = 0, plano = 0;
+    const w = S.world;
+    if (w.road) for (const k in u.feitas || {}) {
+      const [bx, by] = k.split(',').map(Number), X0 = u.ox + bx * PX, Y0 = u.oy + by * PY;
+      for (let d = 0; d < PX; d++) for (const y of [Y0, Y0 + PY]) { const x = X0 + d; if (x > 0 && y > 0 && x < w.W && y < w.H) { plano++; if (w.road[y * w.W + x] >= 2) ruas++; } }
+    }
+    return { n, dem, casas: casas.length, vivos, camas, ruas, plano, fila: u.fila.length };
+  };
+
+  // ---------- save ----------
+  U.pack = (S) => (S.urbe ? { v: 1, on: S.urbe.on, ruas: S.urbe.ruas, calca: S.urbe.calca, ox: S.urbe.ox, oy: S.urbe.oy, z: S.urbe.z, fila: S.urbe.fila.slice(0, 4000), feitas: S.urbe.feitas || {}, cortes: S.urbe.cortes || 0, abertas: S.urbe.abertas || 0 } : null);
 })(globalThis.G = globalThis.G || {});
 
 /* ---- js/fauna.js ---- */
@@ -16767,7 +17183,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
     const tem = (t) => S.buildings.some((b) => b.type === t);
     if (s.semCama >= 2 && faltaCasa(S)) out.push({ type: 'barraca', why: 'casa' });
     const fires = S.buildings.filter((b) => b.type === 'fogueira');
-    const casa = S.buildings.find((b) => b.built && Sm.def(b).cap && !fires.some((f) => Math.hypot(f.x - b.x, f.y - b.y) <= C.SOC_FOGO_LONGE));
+    const casa = S.buildings.find((b) => b.built && Sm.def(b).cap && !fires.some((f) => Math.hypot(f.x - b.x, f.y - b.y) <= (G.Urbe ? G.Urbe.fogoLonge(S) : C.SOC_FOGO_LONGE)));   // 0.52: na cidade com ruas, o fogo do bairro serve mais longe
     if (casa) out.push({ type: 'fogueira', why: 'fogo', perto: casa });
     if (s.rot >= C.SOC_ROT && !tem('armazem') && G.Tech.buildOpen(S, 'armazem')) out.push({ type: 'armazem', why: 'armazem' });
     // 0.16: um bairro de casas longe de todo estoque pede um armazém no meio dele (é por ali que vão entregar e pegar)
@@ -16869,6 +17285,8 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
       }
       return tiles.length >= 4 ? { x: b.x, y: b.y, tiles } : null;
     }
+    // 0.52: o plano da cidade (quadras, lotes e zonas); sem lote no plano, o jeito antigo
+    if (G.Urbe) { const u = G.Urbe.lugar(S, f.type, f.perto || null); if (u) return u; }
     if (f.type === 'fogueira') return f.perto ? lugar(S, 'fogueira', f.perto.x + 1, f.perto.y + 1, 2, 5) : null;
     // 0.16: o armazém não fica mais preso ao centro: o das casas longe vai para o meio delas
     if (f.type === 'armazem') return f.perto ? lugar(S, 'armazem', f.perto.x + 1, f.perto.y + 1, 2, 9) : lugar(S, 'armazem', cx, cy, 2, 9);
@@ -16896,7 +17314,8 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
     if (q.type === 'cerca') {
       for (const i of q.tiles) if (K.markFence(S, i, true)) { ok = true; const j = K.fenceJobAt(S, i); if (j) j.povo = 1; }
     } else {
-      if (Sm.canPlace(S, q.type, q.x, q.y)) { const at = ondeObra(S, { type: q.type, why: q.why, perto: Sm.building(S, q.pid) }); if (!at) return false; q.x = at.x; q.y = at.y; }
+      if (G.Urbe) G.Urbe.prepara(S, q.type, q.x, q.y);   // 0.52: o povo derruba as poucas árvores do lote
+      if (Sm.canPlace(S, q.type, q.x, q.y)) { const at = ondeObra(S, { type: q.type, why: q.why, perto: Sm.building(S, q.pid) }); if (!at) return false; q.x = at.x; q.y = at.y; if (G.Urbe) G.Urbe.prepara(S, q.type, q.x, q.y); }
       const b = Sm.placeBlueprint(S, q.type, q.x, q.y);
       if (b) { b.povo = 1; ok = true; }
     }
@@ -21591,7 +22010,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
       return q;
     });
     return {
-      v: 1, game: 'genesis', seed: S.seed, size: w.W, gen: w.gen || 1, t: S.t, rng: S.rng.s, camp: S.camp, siteLabel: S.siteLabel,
+      v: 1, game: 'genesis', ver: C.SAVE_VER, seed: S.seed, size: w.W, gen: w.gen || 1, t: S.t, rng: S.rng.s, camp: S.camp, siteLabel: S.siteLabel,
       stock: S.stock, vontades: S.vontades, nextPid: S.nextPid, nextBid: S.nextBid,
       chron: S.chron, goals: S.goals, stats: S.stats, over: S.over, arrived: S.arrived,
       people, buildings: S.buildings, objD, graves: extra, holy, god: S.base ? null : S.god, seen: S.base ? null : packSeen(S.seen), narr: packNarr(S.narr),
@@ -21603,6 +22022,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
       memoria: G.Memoria && S.memoria ? packMem(S.memoria) : null,   // Etapa 13: corpos, contos, a erva e o rito
       soc: G.Soc && S.soc ? G.Soc.pack(S) : null,   // Etapa 14: crimes, líder, pedidos, quem foi embora, a vila de fora
       gente: S.gente || null,   // Etapa 15: a média de cada trabalho, as tentativas, quem aprendeu com quem
+      urbe: G.Urbe ? G.Urbe.pack(S) : null,   // 0.52: o plano da cidade
       cidade: S.cidade || null,   // Etapa 16: o que está escrito, a febre, as primeiras vezes
       regioes: S.regioes || null,   // Etapa 17: as regiões que o povo já conhece
       mar: S.mar || null,   // Etapa 18: a viagem, as terras achadas, as colônias
@@ -21670,6 +22090,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
       soc: d.soc || null,
       gente: d.gente || null,
       cidade: d.cidade || null,
+      urbe: d.urbe || null,
       regioes: d.regioes || null,
       mar: d.mar || null,
       eras: d.eras || null,
@@ -21755,7 +22176,23 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
       vivos: alive.length, nomes: alive.map((p) => p.name).slice(0, 4).join(', '), local: S.siteLabel, fim: !!S.over,
       desc: G.Tech ? G.Tech.count(S) : 0, aldeia: !!(S.stats && S.stats.eraEnd),
       abertura: (S.visita && S.visita.abertura) || 'ajuda',   // Etapa 22: quem pode visitar
+      ver: C.SAVE_VER,   // 0.52: a nuvem sabe se o mundo é de antes do recomeço
     };
+  };
+  // 0.52: o mundo salvo é da leva atual? (os de antes ficaram para trás quando o jogo recomeçou do zero)
+  Save.atual = (d) => !!d && (d.ver | 0) >= C.SAVE_VER;
+  // 0.52: na primeira vez que este aparelho abre a versão nova, os mundos de antes saem (todos recomeçam do zero)
+  Save.zera = function () {
+    const st = ls(); if (!st) return 0;
+    const marca = C.SAVE_KEY + '.zerado';
+    try { if ((+st.getItem(marca) | 0) >= C.SAVE_VER) return 0; } catch (e) { return 0; }
+    const sai = [];
+    try { for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k && k.indexOf(C.SAVE_KEY) === 0 && k !== marca) sai.push(k); } } catch (e) { /* sem acesso */ }
+    for (const k of sai) { try { st.removeItem(k); } catch (e) { /* segue */ } }
+    try { st.removeItem('gods.tamanho'); } catch (e) { /* o tamanho escolhido antes volta ao padrão novo (o mapa maior) */ }
+    try { st.setItem(marca, String(C.SAVE_VER)); } catch (e) { /* tenta de novo na próxima */ }
+    Save.slot = '';
+    return sai.length;
   };
   // um mundo pelo id (sem id: o aberto; sem mundo aberto: o mais recente)
   Save.read = function (id) {
@@ -21767,6 +22204,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
   // 0.41: um mundo trazido de um arquivo (exportado antes) vira um mundo novo da lista. Devolve o id, ou null
   Save.importar = function (d) {
     if (!d || d.game !== 'genesis' || !Array.isArray(d.people) || typeof d.seed !== 'number') return null;
+    if (!Save.atual(d)) { Save.erro = 'antigo'; return null; }
     const st = ls(); if (!st) return null;
     const id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
     try { st.setItem(keyOf(id), JSON.stringify(d)); }
@@ -22510,6 +22948,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
   }
   // o povo marca sozinho a obra que a próxima idade pede (o marco), quando o resto já está perto
   function lugar(S, t) {
+    if (G.Urbe) { const u = G.Urbe.lugar(S, t, null); if (u && G.Urbe.prepara(S, t, u.x, u.y)) return u; }   // 0.52
     for (let r = 3; r < 30; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
       const x = S.camp.x + dx, y = S.camp.y + dy;
@@ -27300,6 +27739,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
     if (S && S.seen) drawFog(S);
     // sobreposições do jogador
     const ov = R.overlay;
+    if (S && ov.urbe && S.urbe && G.Urbe) drawUrbe(S, ov.urbe, now);   // 0.52: o plano da cidade (por baixo do fantasma)
     if (ov.ghost) drawGhost(S, ov.ghost, now);
     if (S && ov.brush) drawBrush(S, ov.brush);
     if (ov.cast) drawCast(ov.cast, now);
@@ -29043,6 +29483,62 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
     }
   }
   // pincel do caminho: os passos que o dedo (ou o mouse) está marcando
+  // 0.52: as quadras do plano com a cor da zona, as ruas planejadas (tracejadas onde ainda não abriram), a quadra
+  // debaixo do cursor e, ao posicionar uma obra, os lotes dela nas quadras por perto
+  function drawUrbe(S, ov, now) {
+    const u = S.urbe, Ub = G.Urbe, w = S.world, PX = Ub.PX, PY = Ub.PY, Z = Ub.ZONAS;
+    const tx0 = Math.floor(view.x0 / TS) - PX, ty0 = Math.floor(view.y0 / TS) - PY, tx1 = Math.ceil(view.x1 / TS) + PX, ty1 = Math.ceil(view.y1 / TS) + PY;
+    const bx0 = Math.floor((tx0 - u.ox) / PX), bx1 = Math.floor((tx1 - u.ox) / PX), by0 = Math.floor((ty0 - u.oy) / PY), by1 = Math.floor((ty1 - u.oy) / PY);
+    const pulse = 0.75 + 0.25 * Math.sin(now / 300);
+    for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
+      const z = u.z[bx + ',' + by], X = u.ox + bx * PX, Y = u.oy + by * PY;
+      if (z && Z[z]) {
+        rect((X + 1) * TS, (Y + 1) * TS, (PX - 1) * TS, (PY - 1) * TS, 'rgba(' + Z[z].cor + ',' + (z === 'livre' ? 0.32 : 0.26) + ')');
+        moldura((X + 1) * TS + 1, (Y + 1) * TS + 1, (PX - 1) * TS - 2, (PY - 1) * TS - 2, 2, 'rgba(' + Z[z].cor + ',0.9)');
+      }
+      // as ruas do plano em volta das quadras que já são cidade: abertas não precisam de marca; as que faltam, tracejadas
+      if (!ov.ruas) continue;
+      for (let d = 0; d <= PX; d++) for (const yy of [Y]) {
+        const x = X + d;
+        if (x < 0 || yy < 0 || x >= w.W || yy >= w.H || !Ub.ehRua(S, x, yy)) continue;
+        const i = yy * w.W + x;
+        if (w.road[i] >= 2 && Ub.avenida(S, x, yy)) { rect(x * TS + 6, yy * TS + 6, TS - 12, TS - 12, 'rgba(255,214,120,0.55)'); continue; }
+        if (w.road[i] >= 2 || w.bgrid[i] >= 0) continue;
+        if ((x + yy) % 2 === 0 || Ub.avenida(S, x, yy)) rect(x * TS + 4, yy * TS + 4, TS - 8, TS - 8, w.roadJob[i] ? 'rgba(210,160,110,0.9)' : Ub.avenida(S, x, yy) ? 'rgba(255,214,120,0.8)' : 'rgba(250,240,215,0.7)');
+      }
+      for (let d = 1; d < PY; d++) {
+        const yy = Y + d, x = X;
+        if (x < 0 || yy < 0 || x >= w.W || yy >= w.H || !Ub.ehRua(S, x, yy)) continue;
+        const i = yy * w.W + x;
+        if (w.road[i] >= 2 && Ub.avenida(S, x, yy)) { rect(x * TS + 6, yy * TS + 6, TS - 12, TS - 12, 'rgba(255,214,120,0.55)'); continue; }
+        if (w.road[i] >= 2 || w.bgrid[i] >= 0) continue;
+        if ((x + yy) % 2 === 0 || Ub.avenida(S, x, yy)) rect(x * TS + 4, yy * TS + 4, TS - 8, TS - 8, w.roadJob[i] ? 'rgba(210,160,110,0.9)' : Ub.avenida(S, x, yy) ? 'rgba(255,214,120,0.8)' : 'rgba(250,240,215,0.7)');
+      }
+    }
+    // os lotes da obra sendo posicionada, nas quadras em volta do cursor
+    if (ov.lotes && ov.hover) {
+      const L = Ub.lotes(ov.lotes), def = C.BUILD[ov.lotes], cat = Ub.cat(ov.lotes);
+      for (let by = ov.hover.by - 1; by <= ov.hover.by + 1; by++) for (let bx = ov.hover.bx - 1; bx <= ov.hover.bx + 1; bx++) {
+        const z = u.z[bx + ',' + by];
+        if (z === 'livre' || (z && z !== cat && !(z === 'praca' && (cat === 'civ' || cat === 'praca' || cat === 'quintal')) && !(cat === 'quintal'))) continue;
+        const o = Ub.dentro(S, bx, by);
+        for (const [lx, ly] of L) {
+          const x = o.x + lx, y = o.y + ly;
+          if (!Ub.serve(S, ov.lotes, x, y)) continue;
+          outline(x * TS + 2, y * TS + 2, def.w * TS - 4, def.h * TS - 4, 'rgba(254,174,52,' + (0.55 * pulse).toFixed(2) + ')');
+        }
+      }
+    }
+    if (ov.hover) {
+      const X = u.ox + ov.hover.bx * PX, Y = u.oy + ov.hover.by * PY, zc = ov.zona && Z[ov.zona] ? Z[ov.zona].cor : '254,174,52';
+      if (ov.zona !== undefined) rect((X + 1) * TS, (Y + 1) * TS, (PX - 1) * TS, (PY - 1) * TS, 'rgba(' + zc + ',' + (0.18 * pulse).toFixed(2) + ')');
+      moldura(X * TS, Y * TS, (PX + 1) * TS, (PY + 1) * TS, 3, ov.ok === false ? '#e43b44' : 'rgb(' + zc + ')');
+    }
+  }
+  // borda de espessura e (px do mundo), por dentro do retângulo
+  function moldura(x, y, w, h, e, col) {
+    rect(x, y, w, e, col); rect(x, y + h - e, w, e, col); rect(x, y + e, e, h - 2 * e, col); rect(x + w - e, y + e, e, h - 2 * e, col);
+  }
   function drawBrush(S, br) {
     const w = S.world;
     // cerca (Etapa 10): as roças e currais já cercados ficam verdes (os abertos, com o contorno vermelho)
@@ -30528,9 +31024,11 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
         <img class="ico" src="${ic('caminho')}" alt=""><span>Caminho<kbd>P</kbd></span><span class="cost"><span>arraste no chão</span></span>
       </button><button class="btn bbtn" data-tool="cerca" title="Arraste pelo chão para marcar uma cerca de vara: 1 madeira por passo. Bicho não passa; gente pula. Em cima de caminho vira porteira.">
         <img class="ico" src="${ic('cerca')}" alt=""><span>Cerca<kbd>X</kbd></span><span class="cost"><span data-c="madeira"><img src="${ic('madeira')}" alt="Madeira"> 1/passo</span></span>
+      </button><button class="btn bbtn" data-tool="zona" title="O plano da cidade: pinte as quadras de moradia, serviços, trabalho, campo ou mata. O povo põe cada obra nova no lote da zona dela e abre as ruas em volta.">
+        <img class="ico" src="${ic('caminho')}" alt=""><span>Cidade</span><span class="cost"><span>zonas e ruas</span></span>
       </button>`;
     $('#builds').addEventListener('click', (e) => {
-      const t = e.target.closest('[data-tool]'); if (t) { if (t.dataset.tool === 'cerca') UI.hooks.fence(); else UI.hooks.road(); return; }
+      const t = e.target.closest('[data-tool]'); if (t) { if (t.dataset.tool === 'cerca') UI.hooks.fence(); else if (t.dataset.tool === 'zona') UI.hooks.zona(); else UI.hooks.road(); return; }
       const b = e.target.closest('[data-build]'); if (!b) return;
       UI.hooks.place(b.dataset.build);
     });
@@ -31002,6 +31500,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
         const lack = b.querySelector('[data-c]'); if (lack) lack.classList.toggle('lack', S.stock.madeira < 1);
         return;
       }
+      if (b.dataset.tool === 'zona') { b.classList.toggle('on', !!(UI.hooks.zoning && UI.hooks.zoning())); return; }
       if (b.dataset.tool) { b.classList.toggle('on', !!(UI.hooks.roading && UI.hooks.roading())); return; }
       const d = C.BUILD[b.dataset.build];
       // Etapa 13: o cemitério aparece depois do primeiro inverno ou da primeira morte, e some quando já há um (o povo só usa um)
@@ -33113,7 +33612,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
     $('#acct-line').hidden = !s;
     if (s) $('#acct-line').textContent = 'Conectado como ' + s.nome;
     const loc = localSaveFor(s ? s.email : ''), d = loc && loc.d;
-    const cloud = s && s.mundo && !s.mundo.fim ? s.mundo : null;
+    const cloud = s && s.mundo && !s.mundo.fim && Save.atual(s.mundo) ? s.mundo : null;   // 0.52: o mundo da nuvem de antes do recomeço não conta
     const has = (d && !d.over) || !!cloud;
     $('#btn-continue').hidden = !has;
     $('#continue-info').hidden = !has;
@@ -33190,6 +33689,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
         if (res.dados) {
           let cloudD = null;
           try { cloudD = JSON.parse(res.dados); } catch (e) { cloudD = null; }
+          if (cloudD && !Save.atual(cloudD)) cloudD = null;   // 0.52: de antes do recomeço
           const mesmo = cloudD && d && cloudD.seed === d.seed;
           if (cloudD && (!d || ((!id || mesmo) && (res.savedAt || 0) > (d.savedAt || 0) + 1000))) {
             if (!mesmo) { const m = Save.list().find((x) => x.seed === cloudD.seed && (x.conta || '') === s.email); slot = m ? m.id : ''; }
@@ -33309,6 +33809,8 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
 
   // ---------- escolha do local ----------
   // 0.16: o tamanho do mundo novo (fica lembrado neste aparelho)
+  // 0.52: os mundos deste aparelho de antes do recomeço saem antes de tudo (o tamanho lembrado também volta ao padrão)
+  const zerados = Save.zera();
   let mapSize = C.MAP_NEW;
   try { const v = +localStorage.getItem('gods.tamanho'); if (C.MAP_SIZES.some((z) => z.n === v)) mapSize = v; } catch (e) { /* sem guardar */ }
   function sizeButtons() {
@@ -33490,7 +33992,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
   // done: saiu porque confirmou (não é desistência)
   function cancelPlacing(done) {
     const P = placing;
-    placing = null; R.overlay.ghost = null;
+    placing = null; R.overlay.ghost = null; if (!roading) R.overlay.urbe = null;
     const c = cv(); if (c) c.style.cursor = '';
     if (!casting && !roading) { delete document.body.dataset.placing; hideHint(); }
     if (P && !done && P.o.onCancel) P.o.onCancel();
@@ -33509,9 +34011,17 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
     P.why = (P.o.canPlace ? P.o.canPlace(P.x, P.y) : Sim.canPlace(S, P.type, P.x, P.y)) || '';
     P.ok = !P.why;
     R.overlay.ghost = { type: P.type, x: P.x, y: P.y, ok: P.ok, why: P.why, lv: P.o.lv || 1, kind: P.o.kind || null, pinned: P.pinned };
+    // 0.52: o plano por baixo, com os lotes livres dessa obra nas quadras em volta
+    if (G.Urbe && S.urbe && S.urbe.on && C.BUILD[P.type] && G.Urbe.cat(P.type) !== 'esp') R.overlay.urbe = { ruas: 1, lotes: P.type, hover: G.Urbe.quadra(S, P.x + bdef(P.type).w / 2, P.y + bdef(P.type).h / 2) };
+    else R.overlay.urbe = null;
     paintPlaceHint();
   }
-  function aimGhost(wx, wy) { if (!placing) return; const f = footprint(placing.type, wx, wy); setGhost(f.x, f.y); }
+  function aimGhost(wx, wy) {
+    if (!placing) return;
+    const f = footprint(placing.type, wx, wy);
+    const e = G.Urbe && S && !placing.custom && C.BUILD[placing.type] ? G.Urbe.encaixe(S, placing.type, f.x, f.y) : null;   // 0.52: encaixa no lote livre
+    setGhost(e ? e.x : f.x, e ? e.y : f.y);
+  }
   function pinGhost(wx, wy) { if (!placing) return; placing.pinned = true; aimGhost(wx, wy); }
   // o ponto da tela está em cima do fantasma? (com folga: o dedo é maior que o mouse, e o desenho passa do chão da obra)
   function overGhost(sx, sy, touch) {
@@ -33694,7 +34204,40 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
     if (UI.isMobile()) UI.sheet('');
     UI.update(0, true);
   }
+  // 0.52: o plano da cidade. Arrastar pinta a zona de cada quadra; os botões ligam o plano e as ruas
+  function startZona() {
+    if (mode !== 'game' || !S || !G.Urbe) return;
+    if (roading && roading.zona !== undefined) { stopRoad(); return; }
+    cancelPlacing(); cancelCasting(); stopRoad(true);
+    G.Urbe.init(S);
+    roading = { lv: 1, stroke: null, zona: 'res' };
+    document.body.dataset.placing = 'zona';
+    R.overlay.urbe = { ruas: 1, hover: null, zona: 'res' };
+    roadHint();
+    if (UI.isMobile()) UI.sheet('');
+    UI.update(0, true);
+  }
+  function zonaHint() {
+    const hint = hintBox('zona-hint'), u = G.Urbe.init(S), Z = G.Urbe.ZONAS, r = G.Urbe.resumo(S), z = roading.zona;
+    const barra = (k) => { const v = Math.round((r.dem[k] || 0) * 100); return '<span class="dem" title="Procura por ' + Z[k].nome.toLowerCase() + '"><i style="height:' + Math.max(8, v) + '%;background:rgb(' + Z[k].cor + ')"></i></span>'; };
+    hint.innerHTML = `<span><b>Plano da cidade.</b> ${UI.isMobile() ? 'Arraste com um dedo pelas quadras para pintar; com dois, mexe o mapa.' : 'Arraste pelas quadras para pintar a zona.'} A barrinha mostra a procura.</span>
+      <span class="modes">${['res', 'civ', 'tra', 'cam', 'livre'].map((k) => `<button class="btn btn-small zbtn${z === k ? ' on' : ''}" data-zona="${k}" title="${Z[k].desc}"><b style="background:rgb(${Z[k].cor})"></b>${Z[k].nome}${k !== 'livre' ? barra(k) : ''}</button>`).join('')}
+        <button class="btn btn-small${z === null ? ' on' : ''}" data-zona="" title="Devolve a quadra ao povo: ele escolhe a vocação pela primeira obra">Automático</button>
+      </span>
+      <span class="modes">
+        <button class="btn btn-small${u.on ? ' on' : ''}" id="urbe-on" title="Com o plano, o povo põe as obras nos lotes das quadras. Sem ele, perto do que já existe, como antes.">Plano ${u.on ? 'ligado' : 'desligado'}</button>
+        <button class="btn btn-small${u.ruas ? ' on' : ''}" id="urbe-ruas" title="O povo abre (de terra) as ruas das quadras que ganham obra. Com pedra sobrando, calça as do centro.">Ruas ${u.ruas ? 'o povo abre' : 'paradas'}</button>
+        <span class="urbe-n">${r.casas} casas · ${r.camas} camas para ${r.vivos} · ruas ${r.ruas}/${r.plano}${r.fila ? ' · ' + r.fila + ' passos na fila' : ''}</span>
+      </span>
+      <button class="btn btn-small" id="place-cancel">Pronto</button>`;
+    hint.querySelectorAll('[data-zona]').forEach((b) => { b.onclick = () => { roading.zona = b.dataset.zona || null; R.overlay.urbe.zona = roading.zona; roadHint(); }; });
+    $('#urbe-on').onclick = () => { u.on = u.on ? 0 : 1; UI.toast(u.on ? 'Plano da cidade ligado: as obras novas vão para os lotes das quadras.' : 'Plano desligado: o povo volta a construir perto do que já existe.', ''); roadHint(); };
+    $('#urbe-ruas').onclick = () => { u.ruas = u.ruas ? 0 : 1; UI.toast(u.ruas ? 'O povo vai abrindo as ruas do plano.' : 'As ruas do plano ficam paradas (as marcadas continuam).', ''); roadHint(); };
+    $('#place-cancel').onclick = () => stopRoad();
+    positionHint();
+  }
   function roadHint() {
+    if (roading.zona !== undefined) { zonaHint(); return; }
     const hint = hintBox();
     const lv = roading.lv;
     if (roading.fence) {
@@ -33722,7 +34265,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
   }
   function stopRoad(quiet) {
     if (!roading) return;
-    roading = null; R.overlay.brush = null;
+    roading = null; R.overlay.brush = null; if (!placing) R.overlay.urbe = null;
     if (!placing && !casting) { delete document.body.dataset.placing; hideHint(); }
     if (!quiet) UI.update(0, true);
   }
@@ -33734,6 +34277,14 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
     const st = roading && roading.stroke;
     if (!st || i < 0 || st.seen.has(i)) return;
     st.seen.add(i);
+    if (roading.zona !== undefined) {
+      const w = S.world, q = G.Urbe.quadra(S, i % w.W, (i / w.W) | 0), k = q.bx + ',' + q.by;
+      if (st.quadras && st.quadras.has(k)) return;
+      (st.quadras || (st.quadras = new Set())).add(k);
+      const r = G.Urbe.pinta(S, i % w.W, (i / w.W) | 0, roading.zona);
+      if (r.ok) { st.marked++; if (r.aviso) st.aviso = r.aviso; } else st.why = r.why;
+      return;
+    }
     if (roading.fence) {
       const K = G.Campo;
       if (roading.lv === 0) { if (K.markFence(S, i, false)) st.removed++; return; }
@@ -33783,6 +34334,14 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
     if (discard && st.pending) { roading.stroke = null; return; }
     if (st.pending) paintRoad(st.last);
     roading.stroke = null;
+    if (roading.zona !== undefined) {
+      const Z = G.Urbe.ZONAS, nm = roading.zona ? Z[roading.zona].nome.toLowerCase() : 'automático';
+      if (st.marked) UI.toast(st.marked + (st.marked === 1 ? ' quadra' : ' quadras') + ' em ' + nm + '.' + (st.aviso ? ' ' + st.aviso + '.' : ''), '');
+      else if (st.why) UI.toast(st.why + '.', 'warn');
+      roadHint();
+      UI.update(0, true);
+      return;
+    }
     if (roading.fence) { fenceDone(st); return; }
     if (st.marked) UI.toast(st.marked + (st.marked === 1 ? ' passo de caminho marcado' : ' passos de caminho marcados') + (roading.lv === 3 ? ', de pedra (1 pedra cada)' : '') + '. O povo abre com a Vontade de Construir.', '');
     else if (st.removed) UI.toast(st.removed + (st.removed === 1 ? ' passo desfeito.' : ' passos desfeitos.'), '');
@@ -33814,6 +34373,13 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
   // o passo debaixo do mouse
   function brushAt(i) {
     if (!roading) return;
+    if (roading.zona !== undefined) {
+      const w = S.world;
+      if (i < 0) { R.overlay.urbe.hover = null; return; }
+      const q = G.Urbe.quadra(S, i % w.W, (i / w.W) | 0);
+      R.overlay.urbe.hover = q; R.overlay.urbe.ok = !(q.bx === 0 && q.by === 0);
+      return;
+    }
     if (roading.fence) {
       const w = S.world, has = i >= 0 && !!(w.fence[i] || w.fenceJob[i]);
       R.overlay.brush = { tiles: [], lv: roading.lv, fence: true, hover: i, hoverOk: roading.lv === 0 ? has : i >= 0 && !has && !G.Campo.fenceWhy(S, i) };
@@ -34257,6 +34823,8 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
 
   // ---------- início ----------
   function boot(data) {
+    // 0.52: um aviso na tela de título conta por que os mundos antigos sumiram
+    if (zerados) setTimeout(() => UI.toast('O Gods recomeçou do zero na 0.52 (a cidade planejada e as terras novas): os mundos antigos deste aparelho foram apagados.', 'warn'), 1200);
     A.build();
     if (G.Clima) G.Clima.init();
     if (G.Ia) G.Ia.init();
@@ -34265,9 +34833,11 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
     UI.init({
       place: startPlacing,
       road: startRoad,
-      roading: () => !!(roading && !roading.fence),
+      roading: () => !!(roading && !roading.fence && roading.zona === undefined),
       fence: startFence,
       fencing: () => !!(roading && roading.fence),
+      zona: startZona,
+      zoning: () => !!(roading && roading.zona !== undefined),
       cast: startCasting,
       casting: () => casting,
       speed: setSpeed,
@@ -34373,6 +34943,7 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
         let d = null;
         try { d = JSON.parse(String(rd.result)); } catch (er) { d = null; }
         const id = d ? Save.importar(d) : null;
+        if (!id && Save.erro === 'antigo') { UI.toast('Esse mundo é de antes da 0.52. Com a cidade planejada e as terras novas, o Gods recomeçou do zero e os mundos antigos não abrem mais.', 'warn'); return; }
         if (!id) { UI.toast(d && d.game === 'genesis' ? (Save.erro === 'cheio' ? 'Sem espaço neste navegador. Apague um mundo antigo em Seus mundos.' : 'Não deu para guardar o mundo.') : 'Esse arquivo não é um mundo do Gods.', 'warn'); return; }
         UI.toast('Mundo importado.', 'good');
         continueGame(id);

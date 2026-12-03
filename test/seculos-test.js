@@ -4,7 +4,7 @@
 // o mito muda; e, na volta, o milagre depois do silêncio espanta e os atos desfazem o mito.
 const path = require('path');
 globalThis.G = globalThis.G || {};
-for (const f of ['core', 'config', 'world', 'sim', 'family', 'life', 'tech', 'invencoes', 'obras', 'fauna', 'bichos', 'campo', 'ai', 'god', 'deus', 'narrator', 'povos', 'minas', 'memoria', 'sociedade', 'gente', 'cidade', 'regioes', 'mar', 'eras', 'avatar', 'visita', 'tribos', 'rpg', 'guilda', 'monstros', 'magia', 'isekai', 'save', 'offline', 'seculos']) require(path.join(__dirname, '..', 'js', f + '.js'));
+for (const f of ['core', 'config', 'world', 'sim', 'family', 'life', 'tech', 'invencoes', 'obras', 'urbe', 'fauna', 'bichos', 'campo', 'ai', 'god', 'deus', 'narrator', 'povos', 'minas', 'memoria', 'sociedade', 'gente', 'cidade', 'regioes', 'mar', 'eras', 'avatar', 'visita', 'tribos', 'rpg', 'guilda', 'monstros', 'magia', 'isekai', 'save', 'offline', 'seculos']) require(path.join(__dirname, '..', 'js', f + '.js'));
 G.CFG.WORLD_GEN = 1;
 const { W, Sim, CFG: C, Family: F, God, Save, Offline: Off, Seculos: Sec } = G;
 const DAYM = 1440, YEAR = C.YEAR_DAYS * DAYM;

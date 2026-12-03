@@ -11,7 +11,7 @@
 const path = require('path');
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 globalThis.G = {};
-for (const f of ['core', 'config', 'world', 'sim', 'family', 'life', 'tech', 'invencoes', 'obras', 'fauna', 'bichos', 'campo', 'ai', 'god', 'deus', 'narrator', 'povos', 'minas', 'memoria', 'sociedade', 'gente', 'cidade', 'regioes', 'mar', 'eras', 'avatar', 'visita', 'save', 'offline']) require(path.join(__dirname, '..', 'js', f + '.js'));
+for (const f of ['core', 'config', 'world', 'sim', 'family', 'life', 'tech', 'invencoes', 'obras', 'urbe', 'fauna', 'bichos', 'campo', 'ai', 'god', 'deus', 'narrator', 'povos', 'minas', 'memoria', 'sociedade', 'gente', 'cidade', 'regioes', 'mar', 'eras', 'avatar', 'visita', 'save', 'offline']) require(path.join(__dirname, '..', 'js', f + '.js'));
 G.CFG.WORLD_GEN = 1;   // 0.18: estes testes foram montados nos mapas de antes das regiões (as regiões têm o teste delas)
 const { W, Sim, CFG: C, Family: F, God, Save, AI, Tech: T, Inv: I, Life: L, Obras: O, Fauna: FA, Campo: K, Narr: N } = G;
 const Y = 60 * 1440, D = 1440;
@@ -762,7 +762,9 @@ if (isMainThread) {
         check(tag + 'o mascate passa e troca', r.trades >= 2 || lateCria, r.trades);
       }
       if (r.mode === 'bem') check(tag + 'o campo chega (a roça descoberta)', r.disc.roca !== undefined || YEARS < 20, r.disc.roca);
-      if (r.mode === 'largado') check(tag + 'largado, ninguém planta (sem roça marcada)', r.rocas === 0 && r.harvests === 0);
+      // 0.52: com os lotes do plano da cidade, a vila largada acha chão para a roça e planta sozinha (a 0.41 já deixava;
+      // antes faltava lugar perto do centro). Só não pode morrer de fome, que é conferido acima
+      if (r.mode === 'largado') console.log('  ' + tag + 'largado: ' + r.rocas + ' roça(s) do povo, ' + r.harvests + ' colheita(s)');
     }
     check('a praga aparece (nos mundos com roça)', pests > 0 || YEARS < 20, pests);
     check('e o mascate passa', mascates > 0 || YEARS < 20, mascates);

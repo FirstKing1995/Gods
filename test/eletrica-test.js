@@ -1,7 +1,7 @@
 // Gods · testes da 0.33: a Era Elétrica (a usina, o bonde, o relâmpago, o Apagão) e o bicho preso no bolsão.
 // Uso: node test/eletrica-test.js
 globalThis.G = globalThis.G || {};
-for (const f of ['core', 'config', 'world', 'sim', 'family', 'life', 'tech', 'invencoes', 'obras', 'fauna', 'bichos', 'campo', 'ai', 'god', 'deus', 'narrator', 'povos', 'minas', 'memoria', 'sociedade', 'gente', 'cidade', 'regioes', 'mar', 'eras', 'avatar', 'visita', 'tribos', 'save']) require('../js/' + f + '.js');
+for (const f of ['core', 'config', 'world', 'sim', 'family', 'life', 'tech', 'invencoes', 'obras', 'urbe', 'fauna', 'bichos', 'campo', 'ai', 'god', 'deus', 'narrator', 'povos', 'minas', 'memoria', 'sociedade', 'gente', 'cidade', 'regioes', 'mar', 'eras', 'avatar', 'visita', 'tribos', 'save']) require('../js/' + f + '.js');
 G.CFG.WORLD_GEN = 1;
 const { W, Sim, CFG: C, Eras: E, Cidade: Ci, Tech: T, Obras: O, Fauna: Fa, Save } = G;
 const DAYM = 1440;

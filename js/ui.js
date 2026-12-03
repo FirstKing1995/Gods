@@ -204,9 +204,11 @@
         <img class="ico" src="${ic('caminho')}" alt=""><span>Caminho<kbd>P</kbd></span><span class="cost"><span>arraste no chão</span></span>
       </button><button class="btn bbtn" data-tool="cerca" title="Arraste pelo chão para marcar uma cerca de vara: 1 madeira por passo. Bicho não passa; gente pula. Em cima de caminho vira porteira.">
         <img class="ico" src="${ic('cerca')}" alt=""><span>Cerca<kbd>X</kbd></span><span class="cost"><span data-c="madeira"><img src="${ic('madeira')}" alt="Madeira"> 1/passo</span></span>
+      </button><button class="btn bbtn" data-tool="zona" title="O plano da cidade: pinte as quadras de moradia, serviços, trabalho, campo ou mata. O povo põe cada obra nova no lote da zona dela e abre as ruas em volta.">
+        <img class="ico" src="${ic('caminho')}" alt=""><span>Cidade</span><span class="cost"><span>zonas e ruas</span></span>
       </button>`;
     $('#builds').addEventListener('click', (e) => {
-      const t = e.target.closest('[data-tool]'); if (t) { if (t.dataset.tool === 'cerca') UI.hooks.fence(); else UI.hooks.road(); return; }
+      const t = e.target.closest('[data-tool]'); if (t) { if (t.dataset.tool === 'cerca') UI.hooks.fence(); else if (t.dataset.tool === 'zona') UI.hooks.zona(); else UI.hooks.road(); return; }
       const b = e.target.closest('[data-build]'); if (!b) return;
       UI.hooks.place(b.dataset.build);
     });
@@ -678,6 +680,7 @@
         const lack = b.querySelector('[data-c]'); if (lack) lack.classList.toggle('lack', S.stock.madeira < 1);
         return;
       }
+      if (b.dataset.tool === 'zona') { b.classList.toggle('on', !!(UI.hooks.zoning && UI.hooks.zoning())); return; }
       if (b.dataset.tool) { b.classList.toggle('on', !!(UI.hooks.roading && UI.hooks.roading())); return; }
       const d = C.BUILD[b.dataset.build];
       // Etapa 13: o cemitério aparece depois do primeiro inverno ou da primeira morte, e some quando já há um (o povo só usa um)

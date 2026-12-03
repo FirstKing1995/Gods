@@ -572,6 +572,7 @@
       if (def.soil && (w.tile[i] === T.SAND || w.tile[i] === T.MOUNTAIN)) return 'A roça pede terra boa: nada de areia ou pedra';   // Etapa 10
       if (w.bgrid[i] >= 0) return 'Já tem uma obra aqui';
       if (Sim.isCamp(S, i)) return 'Esse é o lugar do estoque';
+      if (S.urbe && S.urbe.on && G.Urbe && G.Urbe.cat(type) !== 'esp' && G.Urbe.ehRua(S, tx, ty)) return 'Aqui passa uma rua do plano da cidade';   // 0.52
       const o = G.W.objAt(w, i);
       if (o && o.k !== 'stump' && o.k !== 'bush') return o.k === 'tree' ? 'Tem uma árvore no caminho' : o.k === 'rock' ? 'Tem uma pedra no caminho' : 'Lugar ocupado';
     }
@@ -626,6 +627,7 @@
     }
     S.buildings.push(b);
     if (G.Campo) G.Campo.wallMark(S, b, true);   // a obra é parede para bicho (Etapa 10)
+    if (G.Urbe) G.Urbe.marcou(S, b);   // 0.52: a quadra ganha vocação e as ruas dela entram na fila
     Sim.refresh(S);
     return b;
   };
@@ -1078,6 +1080,7 @@
     if (G.Narr) G.Narr.daily(S);
     G.Tech.daily(S);
     if (G.Obras) G.Obras.daily(S);
+    if (G.Urbe) G.Urbe.daily(S);   // 0.52: as ruas do plano
     if (G.Fauna && !S.base) G.Fauna.daily(S);   // 0.28: os bichos são um só para as tribos
     if (G.Campo) G.Campo.daily(S);   // Etapa 10: roça, criação, descobertas do campo
     if (G.Minas) G.Minas.daily(S);   // Etapa 12: as descobertas da mina

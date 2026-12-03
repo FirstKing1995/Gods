@@ -2,7 +2,7 @@
 // Uso: node test/medir-economia.js [anos] [semente]. Roda uma vila de 30 que o "jogador" deixa decidir as obras e que
 // atende as orações (como o teste de 20 anos da cidade), e imprime uma linha por ano.
 globalThis.G = globalThis.G || {};
-for (const f of ['core', 'config', 'world', 'sim', 'family', 'life', 'tech', 'invencoes', 'obras', 'fauna', 'bichos', 'campo', 'ai', 'god', 'deus', 'narrator', 'povos', 'minas', 'memoria', 'sociedade', 'gente', 'cidade', 'regioes', 'mar', 'eras', 'avatar', 'visita', 'save', 'offline']) require('../js/' + f + '.js');
+for (const f of ['core', 'config', 'world', 'sim', 'family', 'life', 'tech', 'invencoes', 'obras', 'urbe', 'fauna', 'bichos', 'campo', 'ai', 'god', 'deus', 'narrator', 'povos', 'minas', 'memoria', 'sociedade', 'gente', 'cidade', 'regioes', 'mar', 'eras', 'avatar', 'visita', 'save', 'offline']) require('../js/' + f + '.js');
 const { W, Sim, CFG: C, Family: F, God, Tech: T, Life: L, Campo: K, Deus: D, Povos: Pv, Minas: Mi, Soc: So } = G;
 const DAYM = 1440, ANOS = +process.argv[2] || 8, SEED = +process.argv[3] || 42;
 

@@ -905,6 +905,7 @@
     if (S && S.seen) drawFog(S);
     // sobreposições do jogador
     const ov = R.overlay;
+    if (S && ov.urbe && S.urbe && G.Urbe) drawUrbe(S, ov.urbe, now);   // 0.52: o plano da cidade (por baixo do fantasma)
     if (ov.ghost) drawGhost(S, ov.ghost, now);
     if (S && ov.brush) drawBrush(S, ov.brush);
     if (ov.cast) drawCast(ov.cast, now);
@@ -2648,6 +2649,62 @@
     }
   }
   // pincel do caminho: os passos que o dedo (ou o mouse) está marcando
+  // 0.52: as quadras do plano com a cor da zona, as ruas planejadas (tracejadas onde ainda não abriram), a quadra
+  // debaixo do cursor e, ao posicionar uma obra, os lotes dela nas quadras por perto
+  function drawUrbe(S, ov, now) {
+    const u = S.urbe, Ub = G.Urbe, w = S.world, PX = Ub.PX, PY = Ub.PY, Z = Ub.ZONAS;
+    const tx0 = Math.floor(view.x0 / TS) - PX, ty0 = Math.floor(view.y0 / TS) - PY, tx1 = Math.ceil(view.x1 / TS) + PX, ty1 = Math.ceil(view.y1 / TS) + PY;
+    const bx0 = Math.floor((tx0 - u.ox) / PX), bx1 = Math.floor((tx1 - u.ox) / PX), by0 = Math.floor((ty0 - u.oy) / PY), by1 = Math.floor((ty1 - u.oy) / PY);
+    const pulse = 0.75 + 0.25 * Math.sin(now / 300);
+    for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
+      const z = u.z[bx + ',' + by], X = u.ox + bx * PX, Y = u.oy + by * PY;
+      if (z && Z[z]) {
+        rect((X + 1) * TS, (Y + 1) * TS, (PX - 1) * TS, (PY - 1) * TS, 'rgba(' + Z[z].cor + ',' + (z === 'livre' ? 0.32 : 0.26) + ')');
+        moldura((X + 1) * TS + 1, (Y + 1) * TS + 1, (PX - 1) * TS - 2, (PY - 1) * TS - 2, 2, 'rgba(' + Z[z].cor + ',0.9)');
+      }
+      // as ruas do plano em volta das quadras que já são cidade: abertas não precisam de marca; as que faltam, tracejadas
+      if (!ov.ruas) continue;
+      for (let d = 0; d <= PX; d++) for (const yy of [Y]) {
+        const x = X + d;
+        if (x < 0 || yy < 0 || x >= w.W || yy >= w.H || !Ub.ehRua(S, x, yy)) continue;
+        const i = yy * w.W + x;
+        if (w.road[i] >= 2 && Ub.avenida(S, x, yy)) { rect(x * TS + 6, yy * TS + 6, TS - 12, TS - 12, 'rgba(255,214,120,0.55)'); continue; }
+        if (w.road[i] >= 2 || w.bgrid[i] >= 0) continue;
+        if ((x + yy) % 2 === 0 || Ub.avenida(S, x, yy)) rect(x * TS + 4, yy * TS + 4, TS - 8, TS - 8, w.roadJob[i] ? 'rgba(210,160,110,0.9)' : Ub.avenida(S, x, yy) ? 'rgba(255,214,120,0.8)' : 'rgba(250,240,215,0.7)');
+      }
+      for (let d = 1; d < PY; d++) {
+        const yy = Y + d, x = X;
+        if (x < 0 || yy < 0 || x >= w.W || yy >= w.H || !Ub.ehRua(S, x, yy)) continue;
+        const i = yy * w.W + x;
+        if (w.road[i] >= 2 && Ub.avenida(S, x, yy)) { rect(x * TS + 6, yy * TS + 6, TS - 12, TS - 12, 'rgba(255,214,120,0.55)'); continue; }
+        if (w.road[i] >= 2 || w.bgrid[i] >= 0) continue;
+        if ((x + yy) % 2 === 0 || Ub.avenida(S, x, yy)) rect(x * TS + 4, yy * TS + 4, TS - 8, TS - 8, w.roadJob[i] ? 'rgba(210,160,110,0.9)' : Ub.avenida(S, x, yy) ? 'rgba(255,214,120,0.8)' : 'rgba(250,240,215,0.7)');
+      }
+    }
+    // os lotes da obra sendo posicionada, nas quadras em volta do cursor
+    if (ov.lotes && ov.hover) {
+      const L = Ub.lotes(ov.lotes), def = C.BUILD[ov.lotes], cat = Ub.cat(ov.lotes);
+      for (let by = ov.hover.by - 1; by <= ov.hover.by + 1; by++) for (let bx = ov.hover.bx - 1; bx <= ov.hover.bx + 1; bx++) {
+        const z = u.z[bx + ',' + by];
+        if (z === 'livre' || (z && z !== cat && !(z === 'praca' && (cat === 'civ' || cat === 'praca' || cat === 'quintal')) && !(cat === 'quintal'))) continue;
+        const o = Ub.dentro(S, bx, by);
+        for (const [lx, ly] of L) {
+          const x = o.x + lx, y = o.y + ly;
+          if (!Ub.serve(S, ov.lotes, x, y)) continue;
+          outline(x * TS + 2, y * TS + 2, def.w * TS - 4, def.h * TS - 4, 'rgba(254,174,52,' + (0.55 * pulse).toFixed(2) + ')');
+        }
+      }
+    }
+    if (ov.hover) {
+      const X = u.ox + ov.hover.bx * PX, Y = u.oy + ov.hover.by * PY, zc = ov.zona && Z[ov.zona] ? Z[ov.zona].cor : '254,174,52';
+      if (ov.zona !== undefined) rect((X + 1) * TS, (Y + 1) * TS, (PX - 1) * TS, (PY - 1) * TS, 'rgba(' + zc + ',' + (0.18 * pulse).toFixed(2) + ')');
+      moldura(X * TS, Y * TS, (PX + 1) * TS, (PY + 1) * TS, 3, ov.ok === false ? '#e43b44' : 'rgb(' + zc + ')');
+    }
+  }
+  // borda de espessura e (px do mundo), por dentro do retângulo
+  function moldura(x, y, w, h, e, col) {
+    rect(x, y, w, e, col); rect(x, y + h - e, w, e, col); rect(x, y + e, e, h - 2 * e, col); rect(x + w - e, y + e, e, h - 2 * e, col);
+  }
   function drawBrush(S, br) {
     const w = S.world;
     // cerca (Etapa 10): as roças e currais já cercados ficam verdes (os abertos, com o contorno vermelho)

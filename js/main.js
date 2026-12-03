@@ -87,7 +87,7 @@
     $('#acct-line').hidden = !s;
     if (s) $('#acct-line').textContent = 'Conectado como ' + s.nome;
     const loc = localSaveFor(s ? s.email : ''), d = loc && loc.d;
-    const cloud = s && s.mundo && !s.mundo.fim ? s.mundo : null;
+    const cloud = s && s.mundo && !s.mundo.fim && Save.atual(s.mundo) ? s.mundo : null;   // 0.52: o mundo da nuvem de antes do recomeço não conta
     const has = (d && !d.over) || !!cloud;
     $('#btn-continue').hidden = !has;
     $('#continue-info').hidden = !has;
@@ -164,6 +164,7 @@
         if (res.dados) {
           let cloudD = null;
           try { cloudD = JSON.parse(res.dados); } catch (e) { cloudD = null; }
+          if (cloudD && !Save.atual(cloudD)) cloudD = null;   // 0.52: de antes do recomeço
           const mesmo = cloudD && d && cloudD.seed === d.seed;
           if (cloudD && (!d || ((!id || mesmo) && (res.savedAt || 0) > (d.savedAt || 0) + 1000))) {
             if (!mesmo) { const m = Save.list().find((x) => x.seed === cloudD.seed && (x.conta || '') === s.email); slot = m ? m.id : ''; }
@@ -283,6 +284,8 @@
 
   // ---------- escolha do local ----------
   // 0.16: o tamanho do mundo novo (fica lembrado neste aparelho)
+  // 0.52: os mundos deste aparelho de antes do recomeço saem antes de tudo (o tamanho lembrado também volta ao padrão)
+  const zerados = Save.zera();
   let mapSize = C.MAP_NEW;
   try { const v = +localStorage.getItem('gods.tamanho'); if (C.MAP_SIZES.some((z) => z.n === v)) mapSize = v; } catch (e) { /* sem guardar */ }
   function sizeButtons() {
@@ -464,7 +467,7 @@
   // done: saiu porque confirmou (não é desistência)
   function cancelPlacing(done) {
     const P = placing;
-    placing = null; R.overlay.ghost = null;
+    placing = null; R.overlay.ghost = null; if (!roading) R.overlay.urbe = null;
     const c = cv(); if (c) c.style.cursor = '';
     if (!casting && !roading) { delete document.body.dataset.placing; hideHint(); }
     if (P && !done && P.o.onCancel) P.o.onCancel();
@@ -483,9 +486,17 @@
     P.why = (P.o.canPlace ? P.o.canPlace(P.x, P.y) : Sim.canPlace(S, P.type, P.x, P.y)) || '';
     P.ok = !P.why;
     R.overlay.ghost = { type: P.type, x: P.x, y: P.y, ok: P.ok, why: P.why, lv: P.o.lv || 1, kind: P.o.kind || null, pinned: P.pinned };
+    // 0.52: o plano por baixo, com os lotes livres dessa obra nas quadras em volta
+    if (G.Urbe && S.urbe && S.urbe.on && C.BUILD[P.type] && G.Urbe.cat(P.type) !== 'esp') R.overlay.urbe = { ruas: 1, lotes: P.type, hover: G.Urbe.quadra(S, P.x + bdef(P.type).w / 2, P.y + bdef(P.type).h / 2) };
+    else R.overlay.urbe = null;
     paintPlaceHint();
   }
-  function aimGhost(wx, wy) { if (!placing) return; const f = footprint(placing.type, wx, wy); setGhost(f.x, f.y); }
+  function aimGhost(wx, wy) {
+    if (!placing) return;
+    const f = footprint(placing.type, wx, wy);
+    const e = G.Urbe && S && !placing.custom && C.BUILD[placing.type] ? G.Urbe.encaixe(S, placing.type, f.x, f.y) : null;   // 0.52: encaixa no lote livre
+    setGhost(e ? e.x : f.x, e ? e.y : f.y);
+  }
   function pinGhost(wx, wy) { if (!placing) return; placing.pinned = true; aimGhost(wx, wy); }
   // o ponto da tela está em cima do fantasma? (com folga: o dedo é maior que o mouse, e o desenho passa do chão da obra)
   function overGhost(sx, sy, touch) {
@@ -668,7 +679,40 @@
     if (UI.isMobile()) UI.sheet('');
     UI.update(0, true);
   }
+  // 0.52: o plano da cidade. Arrastar pinta a zona de cada quadra; os botões ligam o plano e as ruas
+  function startZona() {
+    if (mode !== 'game' || !S || !G.Urbe) return;
+    if (roading && roading.zona !== undefined) { stopRoad(); return; }
+    cancelPlacing(); cancelCasting(); stopRoad(true);
+    G.Urbe.init(S);
+    roading = { lv: 1, stroke: null, zona: 'res' };
+    document.body.dataset.placing = 'zona';
+    R.overlay.urbe = { ruas: 1, hover: null, zona: 'res' };
+    roadHint();
+    if (UI.isMobile()) UI.sheet('');
+    UI.update(0, true);
+  }
+  function zonaHint() {
+    const hint = hintBox('zona-hint'), u = G.Urbe.init(S), Z = G.Urbe.ZONAS, r = G.Urbe.resumo(S), z = roading.zona;
+    const barra = (k) => { const v = Math.round((r.dem[k] || 0) * 100); return '<span class="dem" title="Procura por ' + Z[k].nome.toLowerCase() + '"><i style="height:' + Math.max(8, v) + '%;background:rgb(' + Z[k].cor + ')"></i></span>'; };
+    hint.innerHTML = `<span><b>Plano da cidade.</b> ${UI.isMobile() ? 'Arraste com um dedo pelas quadras para pintar; com dois, mexe o mapa.' : 'Arraste pelas quadras para pintar a zona.'} A barrinha mostra a procura.</span>
+      <span class="modes">${['res', 'civ', 'tra', 'cam', 'livre'].map((k) => `<button class="btn btn-small zbtn${z === k ? ' on' : ''}" data-zona="${k}" title="${Z[k].desc}"><b style="background:rgb(${Z[k].cor})"></b>${Z[k].nome}${k !== 'livre' ? barra(k) : ''}</button>`).join('')}
+        <button class="btn btn-small${z === null ? ' on' : ''}" data-zona="" title="Devolve a quadra ao povo: ele escolhe a vocação pela primeira obra">Automático</button>
+      </span>
+      <span class="modes">
+        <button class="btn btn-small${u.on ? ' on' : ''}" id="urbe-on" title="Com o plano, o povo põe as obras nos lotes das quadras. Sem ele, perto do que já existe, como antes.">Plano ${u.on ? 'ligado' : 'desligado'}</button>
+        <button class="btn btn-small${u.ruas ? ' on' : ''}" id="urbe-ruas" title="O povo abre (de terra) as ruas das quadras que ganham obra. Com pedra sobrando, calça as do centro.">Ruas ${u.ruas ? 'o povo abre' : 'paradas'}</button>
+        <span class="urbe-n">${r.casas} casas · ${r.camas} camas para ${r.vivos} · ruas ${r.ruas}/${r.plano}${r.fila ? ' · ' + r.fila + ' passos na fila' : ''}</span>
+      </span>
+      <button class="btn btn-small" id="place-cancel">Pronto</button>`;
+    hint.querySelectorAll('[data-zona]').forEach((b) => { b.onclick = () => { roading.zona = b.dataset.zona || null; R.overlay.urbe.zona = roading.zona; roadHint(); }; });
+    $('#urbe-on').onclick = () => { u.on = u.on ? 0 : 1; UI.toast(u.on ? 'Plano da cidade ligado: as obras novas vão para os lotes das quadras.' : 'Plano desligado: o povo volta a construir perto do que já existe.', ''); roadHint(); };
+    $('#urbe-ruas').onclick = () => { u.ruas = u.ruas ? 0 : 1; UI.toast(u.ruas ? 'O povo vai abrindo as ruas do plano.' : 'As ruas do plano ficam paradas (as marcadas continuam).', ''); roadHint(); };
+    $('#place-cancel').onclick = () => stopRoad();
+    positionHint();
+  }
   function roadHint() {
+    if (roading.zona !== undefined) { zonaHint(); return; }
     const hint = hintBox();
     const lv = roading.lv;
     if (roading.fence) {
@@ -696,7 +740,7 @@
   }
   function stopRoad(quiet) {
     if (!roading) return;
-    roading = null; R.overlay.brush = null;
+    roading = null; R.overlay.brush = null; if (!placing) R.overlay.urbe = null;
     if (!placing && !casting) { delete document.body.dataset.placing; hideHint(); }
     if (!quiet) UI.update(0, true);
   }
@@ -708,6 +752,14 @@
     const st = roading && roading.stroke;
     if (!st || i < 0 || st.seen.has(i)) return;
     st.seen.add(i);
+    if (roading.zona !== undefined) {
+      const w = S.world, q = G.Urbe.quadra(S, i % w.W, (i / w.W) | 0), k = q.bx + ',' + q.by;
+      if (st.quadras && st.quadras.has(k)) return;
+      (st.quadras || (st.quadras = new Set())).add(k);
+      const r = G.Urbe.pinta(S, i % w.W, (i / w.W) | 0, roading.zona);
+      if (r.ok) { st.marked++; if (r.aviso) st.aviso = r.aviso; } else st.why = r.why;
+      return;
+    }
     if (roading.fence) {
       const K = G.Campo;
       if (roading.lv === 0) { if (K.markFence(S, i, false)) st.removed++; return; }
@@ -757,6 +809,14 @@
     if (discard && st.pending) { roading.stroke = null; return; }
     if (st.pending) paintRoad(st.last);
     roading.stroke = null;
+    if (roading.zona !== undefined) {
+      const Z = G.Urbe.ZONAS, nm = roading.zona ? Z[roading.zona].nome.toLowerCase() : 'automático';
+      if (st.marked) UI.toast(st.marked + (st.marked === 1 ? ' quadra' : ' quadras') + ' em ' + nm + '.' + (st.aviso ? ' ' + st.aviso + '.' : ''), '');
+      else if (st.why) UI.toast(st.why + '.', 'warn');
+      roadHint();
+      UI.update(0, true);
+      return;
+    }
     if (roading.fence) { fenceDone(st); return; }
     if (st.marked) UI.toast(st.marked + (st.marked === 1 ? ' passo de caminho marcado' : ' passos de caminho marcados') + (roading.lv === 3 ? ', de pedra (1 pedra cada)' : '') + '. O povo abre com a Vontade de Construir.', '');
     else if (st.removed) UI.toast(st.removed + (st.removed === 1 ? ' passo desfeito.' : ' passos desfeitos.'), '');
@@ -788,6 +848,13 @@
   // o passo debaixo do mouse
   function brushAt(i) {
     if (!roading) return;
+    if (roading.zona !== undefined) {
+      const w = S.world;
+      if (i < 0) { R.overlay.urbe.hover = null; return; }
+      const q = G.Urbe.quadra(S, i % w.W, (i / w.W) | 0);
+      R.overlay.urbe.hover = q; R.overlay.urbe.ok = !(q.bx === 0 && q.by === 0);
+      return;
+    }
     if (roading.fence) {
       const w = S.world, has = i >= 0 && !!(w.fence[i] || w.fenceJob[i]);
       R.overlay.brush = { tiles: [], lv: roading.lv, fence: true, hover: i, hoverOk: roading.lv === 0 ? has : i >= 0 && !has && !G.Campo.fenceWhy(S, i) };
@@ -1231,6 +1298,8 @@
 
   // ---------- início ----------
   function boot(data) {
+    // 0.52: um aviso na tela de título conta por que os mundos antigos sumiram
+    if (zerados) setTimeout(() => UI.toast('O Gods recomeçou do zero na 0.52 (a cidade planejada e as terras novas): os mundos antigos deste aparelho foram apagados.', 'warn'), 1200);
     A.build();
     if (G.Clima) G.Clima.init();
     if (G.Ia) G.Ia.init();
@@ -1239,9 +1308,11 @@
     UI.init({
       place: startPlacing,
       road: startRoad,
-      roading: () => !!(roading && !roading.fence),
+      roading: () => !!(roading && !roading.fence && roading.zona === undefined),
       fence: startFence,
       fencing: () => !!(roading && roading.fence),
+      zona: startZona,
+      zoning: () => !!(roading && roading.zona !== undefined),
       cast: startCasting,
       casting: () => casting,
       speed: setSpeed,
@@ -1347,6 +1418,7 @@
         let d = null;
         try { d = JSON.parse(String(rd.result)); } catch (er) { d = null; }
         const id = d ? Save.importar(d) : null;
+        if (!id && Save.erro === 'antigo') { UI.toast('Esse mundo é de antes da 0.52. Com a cidade planejada e as terras novas, o Gods recomeçou do zero e os mundos antigos não abrem mais.', 'warn'); return; }
         if (!id) { UI.toast(d && d.game === 'genesis' ? (Save.erro === 'cheio' ? 'Sem espaço neste navegador. Apague um mundo antigo em Seus mundos.' : 'Não deu para guardar o mundo.') : 'Esse arquivo não é um mundo do Gods.', 'warn'); return; }
         UI.toast('Mundo importado.', 'good');
         continueGame(id);

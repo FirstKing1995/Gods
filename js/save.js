@@ -95,7 +95,7 @@
       return q;
     });
     return {
-      v: 1, game: 'genesis', seed: S.seed, size: w.W, gen: w.gen || 1, t: S.t, rng: S.rng.s, camp: S.camp, siteLabel: S.siteLabel,
+      v: 1, game: 'genesis', ver: C.SAVE_VER, seed: S.seed, size: w.W, gen: w.gen || 1, t: S.t, rng: S.rng.s, camp: S.camp, siteLabel: S.siteLabel,
       stock: S.stock, vontades: S.vontades, nextPid: S.nextPid, nextBid: S.nextBid,
       chron: S.chron, goals: S.goals, stats: S.stats, over: S.over, arrived: S.arrived,
       people, buildings: S.buildings, objD, graves: extra, holy, god: S.base ? null : S.god, seen: S.base ? null : packSeen(S.seen), narr: packNarr(S.narr),
@@ -107,6 +107,7 @@
       memoria: G.Memoria && S.memoria ? packMem(S.memoria) : null,   // Etapa 13: corpos, contos, a erva e o rito
       soc: G.Soc && S.soc ? G.Soc.pack(S) : null,   // Etapa 14: crimes, líder, pedidos, quem foi embora, a vila de fora
       gente: S.gente || null,   // Etapa 15: a média de cada trabalho, as tentativas, quem aprendeu com quem
+      urbe: G.Urbe ? G.Urbe.pack(S) : null,   // 0.52: o plano da cidade
       cidade: S.cidade || null,   // Etapa 16: o que está escrito, a febre, as primeiras vezes
       regioes: S.regioes || null,   // Etapa 17: as regiões que o povo já conhece
       mar: S.mar || null,   // Etapa 18: a viagem, as terras achadas, as colônias
@@ -174,6 +175,7 @@
       soc: d.soc || null,
       gente: d.gente || null,
       cidade: d.cidade || null,
+      urbe: d.urbe || null,
       regioes: d.regioes || null,
       mar: d.mar || null,
       eras: d.eras || null,
@@ -259,7 +261,23 @@
       vivos: alive.length, nomes: alive.map((p) => p.name).slice(0, 4).join(', '), local: S.siteLabel, fim: !!S.over,
       desc: G.Tech ? G.Tech.count(S) : 0, aldeia: !!(S.stats && S.stats.eraEnd),
       abertura: (S.visita && S.visita.abertura) || 'ajuda',   // Etapa 22: quem pode visitar
+      ver: C.SAVE_VER,   // 0.52: a nuvem sabe se o mundo é de antes do recomeço
     };
+  };
+  // 0.52: o mundo salvo é da leva atual? (os de antes ficaram para trás quando o jogo recomeçou do zero)
+  Save.atual = (d) => !!d && (d.ver | 0) >= C.SAVE_VER;
+  // 0.52: na primeira vez que este aparelho abre a versão nova, os mundos de antes saem (todos recomeçam do zero)
+  Save.zera = function () {
+    const st = ls(); if (!st) return 0;
+    const marca = C.SAVE_KEY + '.zerado';
+    try { if ((+st.getItem(marca) | 0) >= C.SAVE_VER) return 0; } catch (e) { return 0; }
+    const sai = [];
+    try { for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k && k.indexOf(C.SAVE_KEY) === 0 && k !== marca) sai.push(k); } } catch (e) { /* sem acesso */ }
+    for (const k of sai) { try { st.removeItem(k); } catch (e) { /* segue */ } }
+    try { st.removeItem('gods.tamanho'); } catch (e) { /* o tamanho escolhido antes volta ao padrão novo (o mapa maior) */ }
+    try { st.setItem(marca, String(C.SAVE_VER)); } catch (e) { /* tenta de novo na próxima */ }
+    Save.slot = '';
+    return sai.length;
   };
   // um mundo pelo id (sem id: o aberto; sem mundo aberto: o mais recente)
   Save.read = function (id) {
@@ -271,6 +289,7 @@
   // 0.41: um mundo trazido de um arquivo (exportado antes) vira um mundo novo da lista. Devolve o id, ou null
   Save.importar = function (d) {
     if (!d || d.game !== 'genesis' || !Array.isArray(d.people) || typeof d.seed !== 'number') return null;
+    if (!Save.atual(d)) { Save.erro = 'antigo'; return null; }
     const st = ls(); if (!st) return null;
     const id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
     try { st.setItem(keyOf(id), JSON.stringify(d)); }
