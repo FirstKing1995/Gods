@@ -10,19 +10,23 @@
 <link rel="stylesheet" href="css/digits.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body data-mode="title">
+<body data-mode="title" class="tema-claro">
 <!--BODY-->
 <canvas id="view" aria-label="Mundo do jogo"></canvas>
 <div id="tilt-a" class="tilt" hidden aria-hidden="true"></div><div id="tilt-b" class="tilt" hidden aria-hidden="true"></div>
 <div id="fx" aria-hidden="true"></div>
 
 <!-- título -->
+<canvas id="abertura" hidden aria-hidden="true"></canvas>
 <section id="scr-title" class="screen">
+  <button id="btn-som-titulo" class="som-titulo" type="button" aria-pressed="false" title="Som (tecla N)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="alto" d="M4 9h4l5-4v14l-5-4H4z"/><path class="ondas" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="mudo" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg><span>Som</span></button>
   <div class="title-card">
-    <h1 class="wordmark">Gods</h1>
-    <p class="pitch">Um casal. Um lugar. Todas as eras.</p>
-    <p class="title-lede">Você escolhe onde eles chegam. O resto, eles aprendem: o fogo, a casa, o luto, a fé em você.</p>
+    <div class="logo">
+      <h1 class="wordmark"><img class="logo-img" src="arte/logo.webp" alt="Gods" width="889" height="408" onerror="this.remove()"><span>Gods</span></h1>
+      <p class="logo-sub"><i></i>Um casal · um lugar · todas as eras<i></i></p>
+    </div>
     <div class="title-actions">
+      <p class="title-lede">Você escolhe onde eles chegam. O resto, eles aprendem: o fogo, a casa, o luto, a fé em você.</p>
       <p id="acct-line" class="small acct-line" hidden></p>
       <button id="btn-continue" class="btn btn-gold" hidden>Continuar</button>
       <p id="continue-info" class="small muted" hidden></p>
@@ -39,7 +43,7 @@
         <button id="btn-logout" class="btn btn-small" hidden>Sair da conta</button>
       </div>
     </div>
-    <p class="small muted title-foot">Você é Deus. Eles vão precisar de você.</p>
+    <p class="title-foot">Você é Deus. Eles vão precisar de você.</p>
   </div>
 </section>
 
@@ -173,6 +177,20 @@
   </div>
 </div>
 
+<!-- 0.54: o presente e os pedidos do dia -->
+<div id="modal-rotina" class="modal" hidden>
+  <div class="panel modal-card rotina-card" role="dialog" aria-labelledby="rotina-title">
+    <h2 id="rotina-title">O seu dia com o povo</h2>
+    <p class="small muted">Volte em dias seguidos: o presente cresce até o sétimo dia.</p>
+    <ol id="rotina-serie" class="rotina-serie"></ol>
+    <button id="rotina-pegar" type="button" class="btn btn-gold rotina-pegar">Receber o presente</button>
+    <h3>Pedidos do dia</h3>
+    <ul id="rotina-pedidos" class="rotina-pedidos"></ul>
+    <p id="rotina-nota" class="small muted">Cumpra os três e ganhe um bônus. Novos pedidos amanhã.</p>
+    <div class="modal-actions"><span></span><button id="rotina-fechar" type="button" class="btn">Fechar</button></div>
+  </div>
+</div>
+
 <!-- nascimento: Deus dá o nome -->
 <div id="modal-birth" class="modal" hidden>
   <form id="form-birth" class="panel modal-card birth-card">
@@ -297,6 +315,7 @@
       <button class="spd" data-speed="4" title="Tecla 4">10x</button>
       <button class="spd" data-speed="5" title="Tecla 5">20x</button>
       <button class="spd" data-speed="6" title="Tecla 6">50x</button>
+      <button id="btn-rotina" class="spd rotina-btn" type="button" title="Presente e pedidos do dia" aria-label="Presente e pedidos do dia"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11.5" rx="1.6"/><rect x="2.5" y="6.5" width="19" height="4" rx="1.2"/><path d="M12 6.5v14M12 6.5C10.5 3 6.5 3 7 5.4 7.4 7 12 6.5 12 6.5zM12 6.5c1.5-3.5 5.5-3.5 5-1.1-.4 1.6-5 1.1-5 1.1z"/></svg><b class="rotina-n" hidden></b></button>
       <button id="btn-menu" class="spd" title="Menu" aria-label="Menu">≡</button>
     </div>
   </header>
@@ -314,6 +333,8 @@
     <select id="menu-offline" class="select"></select>
     <label class="small muted" for="menu-visual">Visual</label>
     <select id="menu-visual" class="select"><option value="novo">Novo: cores vivas e sombras</option><option value="classico">Clássico</option></select>
+    <label class="small muted" for="menu-tema">Interface</label>
+    <select id="menu-tema" class="select"><option value="claro">Clara: creme e mel</option><option value="madeira">Madeira: escura</option></select>
     <label class="small muted menu-check"><input type="checkbox" id="menu-tilt"> Efeito miniatura (bordas desfocadas)</label>
     <label class="small muted" for="menu-tom">Tom do mundo</label>
     <select id="menu-tom" class="select">
@@ -467,6 +488,7 @@
 <script src="js/arte-ia.js"></script>
 <script src="js/save.js"></script>
 <script src="js/offline.js"></script>
+<script src="js/rotina.js"></script>
 <script src="js/seculos.js"></script>
 <script src="js/olhos.js"></script>
 <script src="js/net.js"></script>
@@ -477,6 +499,7 @@
 <script src="js/render.js"></script>
 <script src="js/clima.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/abertura.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 </body>
