@@ -86,6 +86,23 @@ for (const [t, zs] of [['roca', ['cam', null]], ['marcenaria', ['tra', null]], [
   const S2 = G.Save.deserialize(d);
   check('o save guarda o plano', S2.urbe && S2.urbe.ox === u.ox && S2.urbe.z['0,0'] === 'praca' && Object.keys(S2.urbe.z).length === Object.keys(u.z).length);
 }
+// 0.53: o valor do chão, os serviços e os marcos
+{
+  const v0 = U.valor(S, 0, 1), vs = [];
+  for (let by = -3; by <= 3; by++) for (let bx = -3; bx <= 3; bx++) vs.push(U.valor(S, bx, by));
+  check('o valor do chão fica entre 0 e 100, com nível 1 a 3', vs.every((v) => v.v >= 0 && v.v <= 100 && v.nivel >= 1 && v.nivel <= 3), vs.map((v) => v.v).join(' '));
+  check('o valor explica o porquê', v0.it.length > 0 && v0.it.every((x) => typeof x[0] === 'string' && typeof x[1] === 'number'), JSON.stringify(v0.it));
+  const fogos = U.servicos(S).filter((s) => s.t === 'fogueira');
+  check('a lista de serviços traz o fogo do bairro com o alcance', fogos.length > 0 && fogos[0].r === U.fogoLonge(S), fogos.length);
+  // a quadra perto do fogo vale mais que a mesma quadra sem ele
+  const perto = U.valor(S, 0, 1).v, longe = U.valor(S, 6, 6).v;
+  check('perto do centro e dos serviços vale mais que longe', perto > longe, perto + ' > ' + longe);
+  const m = U.marco(S);
+  check('o marco da vila anda com a gente e as quadras', m.i >= 1 && m.quadras >= 2, m.nome + ' · ' + m.gente + ' pessoas, ' + m.quadras + ' quadras');
+  const d = JSON.parse(JSON.stringify(G.Save.serialize(S))), S2 = G.Save.deserialize(d);
+  check('o save guarda o marco', (S2.urbe.marco || 0) === (u.marco || 0), u.marco);
+  check('a crônica conta o marco', S.chron.some((c) => /virou (uma|um) /.test(c.text)));
+}
 // o plano desligado: volta o jeito antigo
 u.on = 0;
 check('com o plano desligado, o lugar é o antigo', U.lugar(S, 'barraca', null) === null);

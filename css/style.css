@@ -854,3 +854,13 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
   .zona-hint .modes .btn-small { padding: 4px 7px; font-size: 12px; }
   .zona-hint .urbe-n { font-size: 11px; flex-basis: 100%; }
 }
+
+/* 0.53: as camadas do plano, o marco da cidade e o porquê da quadra */
+.zona-hint .camadas, .zona-hint .urbe-marco, .zona-hint .urbe-q { grid-column: 1; }
+.zona-hint .camadas { display: flex; flex-wrap: wrap; gap: 4px; }
+.zona-hint .camadas .btn { min-width: 0; }
+.zona-hint .urbe-marco { font-size: 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.zona-hint .urbe-marco .barra { display: inline-block; width: 90px; height: 6px; border-radius: 3px; background: rgba(0,0,0,.35); overflow: hidden; vertical-align: middle; }
+.zona-hint .urbe-marco .barra i { display: block; height: 100%; background: #feae34; }
+.zona-hint .urbe-q { font-size: 12px; opacity: .92; line-height: 1.35; }
+@media (max-width: 600px) { .zona-hint .urbe-q, .zona-hint .urbe-marco { font-size: 11px; } }

@@ -232,7 +232,7 @@
   // quem anda deixa pegada: onde muita gente passa, a grama gasta e vira trilha
   O.step = function (S, i) {
     const w = S.world;
-    if (w.foot && w.road[i] <= 1) w.foot[i] += 1;
+    if (w.foot) w.foot[i] += 1;   // 0.53: conta também na rua (a camada Movimento); a trilha só nasce onde não há rua
   };
   // ---------- 0.16: o nome e o tamanho do lugar ----------
   // o título sobe com o povo e não volta (a cidade que encolhe segue cidade); f: feminino, para o "da"/"do"
