@@ -275,7 +275,7 @@
   function carregaArte(k) {
     if (arte[k]) return;
     const img = new Image(), a = arte[k] = { img, ok: false };
-    img.onload = () => { a.ok = true; };
+    img.onload = () => { a.ok = true; a.em = 0; };   // em: a hora do primeiro quadro, para a cena surgir aos poucos
     img.onerror = () => { a.falhou = true; };
     img.src = ARTE[k].src;
   }
@@ -289,6 +289,17 @@
     for (let i = 0; i < 60; i++) V.ceu.push([r(), r(), 0.5 + r() * 0.5]);
     for (let i = 0; i < 46; i++) V.po.push({ u: r(), d: r() * 2 - 1, v: 0.018 + r() * 0.025, f: r() * 6, r: 0.6 + r() * 1.3 });
   }
+  // a borda direita do cartão do menu na tela de título (lida a cada meio segundo; 0 se ele estiver embaixo, no celular)
+  let cartao = { at: -1e9, x: 0 };
+  function cartaoDireita(now) {
+    if (now - cartao.at > 500) {
+      cartao.at = now;
+      const el = typeof document !== 'undefined' && document.querySelector('#scr-title .title-card');
+      const r = el && el.getBoundingClientRect();
+      cartao.x = r && r.width > 0 && r.left < W * 0.3 && r.right < W * 0.7 ? r.right + 16 : 0;
+    }
+    return cartao.x;
+  }
   function quadroArte(now) {
     const k = qualArte(), D = ARTE[k], A = arte[k];
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
@@ -301,8 +312,15 @@
     // a larga (21:9) não cobre a altura toda: assim o lado calmo da esquerda não some numa tela 16:9; o céu de cima
     // se prolonga esticando a faixa do topo da pintura (só céu e o feixe), com estrelas salpicadas
     const fat = k === 'larga' ? 0.85 : 1;
-    const sc = Math.max(W / D.w, H * fat / D.h) * zoom, iw = D.w * sc, ih = D.h * sc;
-    let ox = W / 2 - D.foco[0] * iw, oy = H / 2 - D.foco[1] * ih;
+    let sc = Math.max(W / D.w, H * fat / D.h) * zoom;
+    // 0.54: em tela mais quadrada (4:3, 16:10) o cartão do menu, à esquerda, cobria a roda: o foco vai para o meio do
+    // espaço livre à direita do cartão, e a imagem cresce o bastante para chegar lá sem mostrar a borda
+    const livre = k === 'larga' ? cartaoDireita(now) : 0;
+    const tx = livre > 0 && livre < W * 0.75 ? (livre + W) / 2 : W / 2;
+    const fx = tx !== W / 2 ? 0.685 : D.foco[0];   // o meio da roda (da pessoa da esquerda à cauda da raposa), um pouco à direita do fogo
+    if (tx !== W / 2) sc = Math.max(sc, tx / fx / D.w * zoom, (W - tx) / (1 - fx) / D.w * zoom);
+    const iw = D.w * sc, ih = D.h * sc;
+    let ox = tx - fx * iw, oy = H / 2 - D.foco[1] * ih;
     ox = Math.min(0, Math.max(W - iw, ox)) - mouse.x * W * 0.012; oy = (ih < H ? H - ih : Math.min(0, Math.max(H - ih, oy))) - mouse.y * H * 0.01;
     const P2 = (u, v) => [ox + u * iw, oy + v * ih];
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -404,6 +422,10 @@
     const g = ctx.createRadialGradient(W * 0.55, H * 0.5, Math.min(W, H) * 0.35, W * 0.55, H * 0.5, Math.max(W, H) * 0.85);
     g.addColorStop(0, 'rgba(8,12,30,0)'); g.addColorStop(1, 'rgba(8,12,30,0.4)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // 0.54: a cena surge do azul da noite em pouco mais de um segundo, em vez de aparecer de uma vez
+    if (!A.em) A.em = now;
+    const fade = 1 - Math.min(1, (now - A.em) / 1300);
+    if (fade > 0) { ctx.fillStyle = 'rgba(13,21,48,' + (fade * fade).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
   }
 
   // ---------- desenhar um quadro (a cena por código, de reserva) ----------

@@ -2,6 +2,8 @@
 
 ## O que mudou na 0.54: a abertura e o seu dia com o povo
 
+**0.54.1.** Em telas mais quadradas (4:3, 16:10), a cena da abertura se ajeita para a roda da fogueira ficar inteira à direita do menu, em vez de ficar escondida atrás dele; e a cena surge aos poucos do azul da noite quando termina de carregar.
+
 - **Abertura nova.** A tela de título virou uma cena: uma pessoa de cada povo sentada em volta da fogueira, no ritual da erva do sonho, olhando para a luz que desce do céu, com a cabana e as coletas ao fundo, à noite. A arte foi feita no Gemini (há uma versão larga para computador e outra em pé para celular) e ganha vida por código: estrelas piscando, estrela cadente, o feixe de luz respirando, a fumaça colorida da erva, o fogo, faíscas, vaga-lumes e a porta da cabana acesa.
 - **Logo nova**, em pincel luminoso, feita no Gemini.
 - **Som na abertura.** O botão de som fica no canto da tela de título; ligado, toca a noite, o fogo crepitando e a faixa "sonho".
