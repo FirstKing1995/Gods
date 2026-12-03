@@ -1,5 +1,13 @@
 # Gods · Etapa 22 (Outros jogadores) · versão 0.22
 
+## O que mudou na 0.51: pelos olhos
+
+Ao possuir alguém (o Avatar, da 0.21), o corpo fica nas suas mãos:
+- **Andar:** WASD ou as setas; no celular, o direcional na tela. Tocar no chão ainda leva o corpo até lá.
+- **Agir (E):** faz o que está na frente. Corta a árvore, quebra a pedra, colhe a fruta, bebe ou pesca na beira da água, come no estoque, fala com quem está perto e, sem nada na frente, puxa a reza. O que o corpo carrega vai para o estoque quando ele passa por lá.
+- **Vista (V):** troca entre a vista de cima (só o que o corpo enxerga fica claro) e a vista dos olhos, em primeira pessoa: o chão do mapa em perspectiva, o céu da hora e cada árvore, casa, pessoa e bicho com o desenho de sempre. Arrastar gira o olhar.
+- **Sair (Q).** Com você no controle, nem a noite tira o corpo; o cansaço, a fome e a sede tiram, como antes.
+
 ## O que mudou na 0.22
 
 **Outros deuses.** No mapa do mundo (tecla M), o botão **Outros deuses** (pede estar com a conta). Ali:

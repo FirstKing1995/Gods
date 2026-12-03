@@ -1104,6 +1104,7 @@
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (mode !== 'game') return;
+    if (G.Olhos && S && G.Olhos.tecla(S, e)) return;   // 0.51: no corpo de alguém, as teclas andam e agem
     const k = e.key.toLowerCase();
     // posicionando uma obra: as setas levam o fantasma um tile (WASD segue mexendo o mapa) e Enter confirma
     // (o primeiro Enter prende o fantasma que ainda seguia o mouse). Com uma janela aberta, as teclas são dela.
@@ -1196,6 +1197,7 @@
         }
       }
       const alpha = Math.min(1, acc / C.STEP_MIN);
+      if (G.Olhos && mode === 'game' && !holdSim) G.Olhos.frame(S, dt, now, speed > 0 && now >= R.pausaAte);   // 0.51: o corpo possuído, nas suas mãos
       if (follow || camTarget) {
         const off = viewOff(now, dt) / R.scale();   // no celular, o alvo fica no meio do mapa à vista
         if (follow) followStep(now, alpha, off);
@@ -1211,7 +1213,7 @@
       // com o mundo seguindo fora (tempo offline), o mapa atrás da janela é desenhado uma vez só (inteiro) e fica
       // parado: o aparelho fica para o cálculo
       const fora = tribos().filter((T) => T !== S);   // 0.28: as outras tribos aparecem no mesmo mapa
-      if (!holdSim) R.draw(S, alpha, now, null, fora);
+      if (!holdSim && !(G.Olhos && G.Olhos.fp)) R.draw(S, alpha, now, null, fora);   // 0.51: na vista dos olhos, a primeira pessoa desenha
       else if (!holdDrawn) { holdDrawn = true; R.chunkBudget = 999; R.draw(S, alpha, now, null, fora); R.chunkBudget = 0; }
       if (!holdSim) {   // e os avisos esperam o resumo
         UI.consume(S, now);
