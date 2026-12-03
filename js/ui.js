@@ -410,6 +410,8 @@
     pause.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3" height="12" fill="currentColor"/><rect x="9" y="1" width="3" height="12" fill="currentColor"/></svg>';
     $('#btn-menu').innerHTML = '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><rect y="1" width="16" height="2" fill="currentColor"/><rect y="6" width="16" height="2" fill="currentColor"/><rect y="11" width="16" height="2" fill="currentColor"/></svg>';
     $('#btn-menu').addEventListener('click', () => { $('#menu').hidden = !$('#menu').hidden; });
+    $('#btn-rotina').addEventListener('click', () => UI.rotina());   // 0.54
+    $('#rotina-fechar').addEventListener('click', () => { $('#modal-rotina').hidden = true; });
     $('#menu-close').addEventListener('click', () => { $('#menu').hidden = true; });
     // tempo com o jogo fechado
     const off = $('#menu-offline');
@@ -426,6 +428,11 @@
     // 0.42: o visual (fica neste aparelho)
     { const sel = $('#menu-visual'); let v = 'novo'; try { v = localStorage.getItem('gods.visual') || 'novo'; } catch (e) { /* sem guardar */ } sel.value = v; G.R.setVisual(v);
       sel.addEventListener('change', () => { G.R.setVisual(sel.value); try { localStorage.setItem('gods.visual', sel.value); } catch (e) { /* sem guardar */ } }); }
+    { // 0.54: a interface clara (padrão) ou a de madeira
+      const sel = $('#menu-tema'); let v = 'claro'; try { v = localStorage.getItem('gods.tema') || 'claro'; } catch (e) { /* sem guardar */ }
+      const aplica = (t) => document.body.classList.toggle('tema-claro', t !== 'madeira');
+      sel.value = v; aplica(v);
+      sel.addEventListener('change', () => { aplica(sel.value); try { localStorage.setItem('gods.tema', sel.value); } catch (e) { /* sem guardar */ } }); }
     $('#menu-tom').addEventListener('change', (e) => {
       if (!S) return;
       const v = e.target.value;
@@ -436,7 +443,14 @@
     // som: chave geral e as três trilhas (guardado neste aparelho)
     const Au = G.Audio;
     if (Au) {
-      const sync = () => { $('#snd-on').checked = Au.pref.on; $('#snd-music').value = Math.round(Au.pref.music * 100); $('#snd-amb').value = Math.round(Au.pref.amb * 100); $('#snd-sfx').value = Math.round(Au.pref.sfx * 100); };
+      let sync = () => { $('#snd-on').checked = Au.pref.on; $('#snd-music').value = Math.round(Au.pref.music * 100); $('#snd-amb').value = Math.round(Au.pref.amb * 100); $('#snd-sfx').value = Math.round(Au.pref.sfx * 100); };
+      // 0.54: o botão de som da abertura (o primeiro toque nele já libera o áudio)
+      const bt = $('#btn-som-titulo');
+      const syncBt = () => { if (!bt) return; const on = Au.pref.on && Au.ok(); bt.setAttribute('aria-pressed', on ? 'true' : 'false'); bt.querySelector('span').textContent = on ? 'Som ligado' : 'Ligar o som'; };
+      const sync0 = sync;
+      sync = () => { sync0(); syncBt(); };
+      if (bt) bt.addEventListener('click', () => { const ouvindo = bt.getAttribute('aria-pressed') === 'true'; Au.unlock(); Au.set('on', !ouvindo); setTimeout(sync, 80); });   // segue o que o botão mostra
+      for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => setTimeout(syncBt, 120), { passive: true });
       sync();
       UI.syncSound = sync;
       $('#snd-on').addEventListener('change', (e) => { Au.unlock(); Au.set('on', e.target.checked); });
@@ -570,6 +584,47 @@
 
   // ---------- atualização ----------
   let lastUpd = 0, lastInsp = '';
+  // ---------- 0.54: o presente e os pedidos do dia ----------
+  let rotinaAberta = '';   // o dia em que o painel já abriu sozinho (uma vez por dia, ao entrar)
+  const outroModal = () => [...document.querySelectorAll('.modal')].some((m) => !m.hidden && m.id !== 'modal-rotina');
+  function paintRotina() {
+    const Ro = G.Rotina, bt = $('#btn-rotina');
+    if (!bt) return;
+    if (!Ro || !S || S.base) { bt.hidden = true; return; }
+    const n = Ro.avisos(S), b = bt.querySelector('.rotina-n');
+    bt.hidden = false; b.hidden = !n; b.textContent = n; bt.classList.toggle('tem', n > 0);
+    if (!$('#modal-rotina').hidden) pintaRotina();
+    const hoje = Ro.hoje();
+    if (rotinaAberta !== hoje && Ro.temPresente(S) && !outroModal() && $('#menu').hidden) { rotinaAberta = hoje; UI.rotina(); }
+  }
+  function pintaRotina() {
+    const Ro = G.Rotina, k = Ro.diaDaSerie(S), tem = Ro.temPresente(S), ps = Ro.pedidos(S);
+    const sig = k + ':' + tem + ':' + JSON.stringify(ps);
+    if (pintaRotina.sig === sig) return;
+    pintaRotina.sig = sig;
+    $('#rotina-serie').innerHTML = [1, 2, 3, 4, 5, 6, 7].map((d) => {
+      const c = d < k || (d === k && !tem) ? 'ja' : d === k ? 'hoje' : '';
+      return '<li class="' + c + (d === 7 ? ' grande' : '') + '"><span>Dia ' + d + '</span><b>+' + Ro.valorPresente(S, d) + '</b></li>';
+    }).join('');
+    const pg = $('#rotina-pegar');
+    pg.disabled = !tem;
+    pg.textContent = tem ? 'Receber +' + Ro.valorPresente(S, k) + ' de Poder' : 'Presente de hoje recebido';
+    $('#rotina-pedidos').innerHTML = ps.map((p) => '<li class="' + (p.feito ? 'feito' : p.pronto ? 'pronto' : '') + '">' +
+      '<div class="rotina-txt"><b>' + esc(p.txt) + '</b><span class="rotina-bar"><i style="width:' + (p.v / p.n * 100).toFixed(0) + '%"></i></span><small>' + p.v + ' de ' + p.n + '</small></div>' +
+      (p.feito ? '<span class="rotina-ok">Feito</span>' : '<button type="button" class="btn btn-small' + (p.pronto ? ' btn-gold' : '') + '" data-ped="' + p.id + '"' + (p.pronto ? '' : ' disabled') + '>+' + p.premio + '</button>') + '</li>').join('');
+    $('#rotina-nota').textContent = S.rotina && S.rotina.bonus ? 'Os três pedidos de hoje foram cumpridos. Novos pedidos amanhã.' : 'Cumpra os três e ganhe um bônus. Novos pedidos amanhã.';
+  }
+  UI.rotina = function () {
+    const Ro = G.Rotina;
+    if (!Ro || !S) return;
+    pintaRotina.sig = '';
+    pintaRotina();
+    const repinta = () => { pintaRotina.sig = ''; pintaRotina(); paintRotina(); };
+    $('#rotina-pegar').onclick = () => { const n = Ro.pegaPresente(S); if (n) UI.toast('Presente do dia: +' + n + ' de Poder.', 'god'); repinta(); };
+    $('#rotina-pedidos').onclick = (e) => { const b = e.target.closest('[data-ped]'); if (!b) return; const n = Ro.recolhe(S, b.dataset.ped); if (n) UI.toast('Pedido cumprido: +' + n + ' de Poder.', 'god'); repinta(); };
+    $('#modal-rotina').hidden = false;
+  };
+
   UI.update = function (now, force) {
     if (!S) return;
     if (!force && now - lastUpd < 180) return;
@@ -591,6 +646,7 @@
     $('#weather-ico').src = ic(wk === 'limpo' && (ck.hour < 6 || ck.hour >= 19) ? 'energia' : wk);
     $('#weather-ico').alt = { limpo: 'Céu limpo', nublado: 'Nublado', chuva: 'Chuva', neve: 'Neve' }[wk];
     paintStock();
+    paintRotina();
     paintVontades(false);
     paintGoals();
     paintBuilds();

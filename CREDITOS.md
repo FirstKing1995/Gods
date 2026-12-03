@@ -36,8 +36,13 @@ Tocados por `js/audio.js` (tabela AMOSTRA); se um arquivo não carregar, o jogo 
 - vila-calma = 33 - Calm Village; paz = 5 - Peaceful; sossego = 27 - Chill; vila = 36 - Village;
   ensolarado = 31 - Sunny; clareira = 11 - Clearing; sonho = 22 - Dream.
 
+## Arte da abertura (0.54), em `arte/`
+- **cena-larga.webp, cena-pe.webp e logo.webp**: geradas no Gemini (Google), na conta do autor do jogo, em 03/12/2026, a partir de pedidos escritos para o Gods (a roda da fogueira com os quatro povos, o rito da erva-do-sonho e a luz divina; a logo pintada a pincel). Os pedidos e os originais ficam fora do jogo, em `GODS/arte-abertura/`. A animação por cima (fogo, fumaça, feixe, estrelas, vaga-lumes) é feita por código em `js/abertura.js`.
+- O som da abertura reaproveita o ambiente gravado (noite e fogo) e a faixa sonho, já listados acima.
+
 ## Fontes (SIL Open Font License 1.1)
 - Pixelify Sans e Crimson Pro (Google Fonts, cópias do fontsource); Jersey 10, The Soft Type Project (só os números, em `css/digits.css`).
+- 0.54: Nunito (interface) e Fraunces (logo e títulos), Google Fonts, SIL Open Font License 1.1 (`licencas/OFL-fontes.txt`), recorte latino embutido em `css/fonts.css`.
   Desde a 0.41 elas vão dentro do jogo, em `css/fonts.css`; o texto da licença está em `licencas/OFL-fontes.txt`.
 
 ## Efeitos animados (0.42), em `js/efeitos.js`

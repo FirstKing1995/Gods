@@ -557,8 +557,9 @@
       wolves = !!(G.Narr && G.Narr.wolvesOut(st) && !(st.narr && st.narr.active.lobos && st.narr.active.lobos.monstro));
       onca = !!(G.Narr && G.Narr.oncaOut && G.Narr.oncaOut(st));
     }
+    if (!st && mode === 'title') hour = 22;   // 0.54: a abertura é a roda da fogueira, à noite
     const night = hour >= 19.5 || hour < 5, dawn = hour >= 5 && hour < 8;
-    const a = st ? around(st) : { water: 0.2, fire: 99 };
+    const a = st ? around(st) : mode === 'title' ? { water: 0.05, fire: 2 } : { water: 0.2, fire: 99 };
     const gv = gravOk();
     ramp(amb.wind.g.gain, gv ? (blizzard ? 0.5 : storm ? 0.3 : season === 3 ? 0.1 : 0) : (blizzard ? 0.5 : season === 3 ? 0.2 : storm ? 0.3 : 0.07) + (night ? 0.02 : 0));
     ramp(amb.gust.g.gain, blizzard ? 0.1 : storm ? 0.05 : season === 3 ? 0.02 : 0);
@@ -669,7 +670,7 @@
   const leadOf = (m) => (m.lead === 'flute' && !knows('flauta') ? 'hum' : m.lead);
   const mus = { mood: 'dia', next: 0, bar: 0, beat: 0, phrase: 0, motif: null, restUntil: 0, want: 'dia', gain: null, drone: null };
   function wantMood(st) {
-    if (!st || mode !== 'game') return 'dia';
+    if (!st || mode !== 'game') return mode === 'title' ? 'noite' : 'dia';   // 0.54: a abertura é de noite
     const Nr = G.Narr, l = st.life;
     if (l && l.party && l.party.on) return 'festa';
     if ((Nr && (Nr.beastsOut(st) || Nr.is(st, 'nevasca'))) || st.people.some((p) => p.alive && p.labor && p.labor.hard && !p.labor.helped)) return 'perigo';
@@ -713,7 +714,7 @@
       el.preload = 'none';
       let g;
       try { const src = ctx.createMediaElementSource(el); g = ctx.createGain(); g.gain.value = 0; src.connect(g); g.connect(bus.music); } catch (e) { faixa = { falhou: 9 }; return false; }
-      faixa = { el, g, i: Math.floor(Math.random() * FAIXAS.length), pausaAte: performance.now() + 6000, parar: 0, falhou: 0 };
+      faixa = { el, g, i: Math.floor(Math.random() * FAIXAS.length), pausaAte: performance.now() + (mode === 'title' ? 1200 : 6000), parar: 0, falhou: 0, primeira: mode === 'title' ? 'sonho' : null };   // 0.54: a abertura começa por "sonho"
       el.addEventListener('ended', () => { faixa.pausaAte = performance.now() + 25000 + Math.random() * 45000; });
       el.addEventListener('error', () => { faixa.falhou++; faixa.pausaAte = performance.now() + 5000; });
     }
@@ -728,7 +729,11 @@
     f.parar = 0;
     if (f.el.paused && agora > f.pausaAte) {
       if (f.el.src && !f.el.ended && f.el.currentTime > 0) f.el.play().catch(() => {});
-      else { f.i = (f.i + 1 + Math.floor(Math.random() * (FAIXAS.length - 1))) % FAIXAS.length; f.el.src = 'som/musica/' + FAIXAS[f.i] + '.mp3'; f.el.play().catch(() => {}); }
+      else {
+        if (f.primeira && FAIXAS.includes(f.primeira)) { f.i = FAIXAS.indexOf(f.primeira); f.primeira = null; }
+        else f.i = (f.i + 1 + Math.floor(Math.random() * (FAIXAS.length - 1))) % FAIXAS.length;
+        f.el.src = 'som/musica/' + FAIXAS[f.i] + '.mp3'; f.el.play().catch(() => {});
+      }
     }
     return true;
   }

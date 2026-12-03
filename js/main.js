@@ -22,6 +22,7 @@
     mode = m;
     document.body.dataset.mode = m;
     $('#scr-title').hidden = m !== 'title';
+    if (G.Abertura) { if (m === 'title') G.Abertura.liga(); else G.Abertura.desliga(); }   // 0.54: a cena da abertura
     $('#scr-site').hidden = m !== 'site';
     $('#hud').hidden = !(m === 'game' || m === 'over');
     $('#scr-over').hidden = m !== 'over';
@@ -73,7 +74,7 @@
 
   // ---------- título ----------
   function showTitle() {
-    if (!demo) {
+    if (!demo && !G.Abertura) {
       demo = W.generate(20260926);
       const s = W.bestSite(demo);
       R.cam.x = (s.x - 6) * TS; R.cam.y = s.y * TS;
@@ -1253,7 +1254,9 @@
     if (G.Audio) G.Audio.frame(S && (mode === 'game' || mode === 'over') && !holdSim ? S : null, mode, mode === 'game' ? speed : 1);
     if (G.Clima) G.Clima.frame(S && mode === 'game' ? S : null);   // 0.23: o tom do ar e a luz
     if (G.Ia && mode === 'game' && S && !holdSim) G.Ia.frame(S);   // 0.25: a IA nos momentos importantes
-    if (mode === 'title') {
+    if (mode === 'title' && G.Abertura && G.Abertura.ligada()) {
+      G.Abertura.frame(now);   // 0.54
+    } else if (mode === 'title') {
       R.cam.x += demoDir.x * 7 * dt; R.cam.y += demoDir.y * 7 * dt;
       if (demo && (R.cam.x < 30 * TS || R.cam.x > (demo.W - 30) * TS)) demoDir.x *= -1;
       if (demo && (R.cam.y < 30 * TS || R.cam.y > (demo.H - 30) * TS)) demoDir.y *= -1;

@@ -1,5 +1,14 @@
 # Gods · Etapa 22 (Outros jogadores) · versão 0.22
 
+## O que mudou na 0.54: a abertura e o seu dia com o povo
+
+- **Abertura nova.** A tela de título virou uma cena: uma pessoa de cada povo sentada em volta da fogueira, no ritual da erva do sonho, olhando para a luz que desce do céu, com a cabana e as coletas ao fundo, à noite. A arte foi feita no Gemini (há uma versão larga para computador e outra em pé para celular) e ganha vida por código: estrelas piscando, estrela cadente, o feixe de luz respirando, a fumaça colorida da erva, o fogo, faíscas, vaga-lumes e a porta da cabana acesa.
+- **Logo nova**, em pincel luminoso, feita no Gemini.
+- **Som na abertura.** O botão de som fica no canto da tela de título; ligado, toca a noite, o fogo crepitando e a faixa "sonho".
+- **Interface clara.** Painéis em creme e mel, cantos redondos, sombras macias e letra redonda (Nunito, com Fraunces nas falas e na Crônica). A interface de madeira escura continua no Menu → Interface.
+- **Presente do dia.** Um presente de Poder por dia de calendário. Voltando em dias seguidos, a série sobe até o sétimo dia e o presente cresce (o sétimo é o maior); pular um dia recomeça. O presente pode passar do teto de Poder do nível, até o dobro.
+- **Pedidos do dia.** Três pedidos pequenos do povo por dia (atender orações, fazer milagres, acompanhar dias, colher frutas, pescar, ver uma festa, ver nascer uma criança). Cada um cumprido dá Poder; os três juntos dão um bônus. O botão do presente, ao lado da velocidade, mostra quantos prêmios estão esperando, e o painel abre sozinho na primeira entrada do dia.
+
 ## O que mudou na 0.53: a cidade que se lê
 
 Os jogos de construir cidades prendem porque a simulação explica a si mesma: dá para ver por que um bairro cresce e outro não. A 0.53 traz isso para a vila:

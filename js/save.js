@@ -99,7 +99,7 @@
       stock: S.stock, vontades: S.vontades, nextPid: S.nextPid, nextBid: S.nextBid,
       chron: S.chron, goals: S.goals, stats: S.stats, over: S.over, arrived: S.arrived,
       people, buildings: S.buildings, objD, graves: extra, holy, god: S.base ? null : S.god, seen: S.base ? null : packSeen(S.seen), narr: packNarr(S.narr),
-      tech: S.tech || null, fauna: S.base ? null : packFauna(S.fauna), opts: S.opts || null, life: packLife(S.life),
+      tech: S.tech || null, fauna: S.base ? null : packFauna(S.fauna), opts: S.opts || null, life: packLife(S.life), rotina: S.base ? null : S.rotina || null,
       obras: G.Obras ? G.Obras.pack(S) : null, campo: G.Campo ? G.Campo.pack(S) : null,
       goalsPhase: S.goalsPhase || 1, era: S.era || '', famInit: !!S.famInit, savedAt: G.Net ? G.Net.now() : Date.now(),
       hist: S.hist ? { day: S.hist.day, s: S.hist.s, n: S.hist.n } : null,   // a memória da aldeia (0.12), para o jogo fechado
@@ -165,7 +165,7 @@
       stock: d.stock, vontades: d.vontades, people: d.people, buildings: d.buildings,
       nextPid: d.nextPid, nextBid: d.nextBid, chron: d.chron, events: [], goals: d.goals, stats: d.stats,
       over: d.over, arrived: d.arrived, god: base ? base.god : d.god || null, narr: d.narr || null, savedAt: d.savedAt || 0,
-      tech: d.tech || null, fauna: base ? base.fauna : d.fauna || null, opts: d.opts || null, life: d.life || null,
+      tech: d.tech || null, fauna: base ? base.fauna : d.fauna || null, opts: d.opts || null, life: d.life || null, rotina: base ? base.rotina || null : d.rotina || null,
       obras: d.obras || null, campo: d.campo || null,
       seen: base ? base.seen : unpackSeen(d.seen, w.W * w.H),
       goalsPhase: d.goalsPhase || 1, era: d.era || '', famInit: !!d.famInit,
