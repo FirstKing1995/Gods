@@ -1,5 +1,21 @@
 # Gods · Etapa 22 (Outros jogadores) · versão 0.22
 
+## O que mudou na 0.52: a cidade planejada
+
+A vila deixa de crescer amontoada em volta do centro e passa a seguir um plano, como nos jogos de construir cidades:
+- **Quadras e ruas.** O mapa ganha uma malha de quadras (8 × 6 passos de chão, com uma rua de terra em volta), centrada na praça do estoque. Quando uma quadra recebe a primeira obra, o povo vai abrindo as ruas dela (aos poucos, sem largar a comida) e liga as quadras distantes ao centro. Da Idade Média em diante, com pedra sobrando, calça as ruas do centro.
+- **Zonas.** Cada quadra tem uma vocação: **Moradia** (quatro casas viradas para a rua, quintal no meio), **Serviços** (armazém, escola, templo, mercado: perto do centro), **Trabalho** (oficinas e fábricas, longe das casas), **Campo** (roças e currais, duas por quadra com a cerca de uma servindo à outra), **Praça** (o centro, o fogo e a estátua) e **Mata** (ninguém constrói).
+- **Lotes.** Cada obra tem lotes do seu tamanho dentro da quadra, com chão entre uma e outra. O povo escolhe a quadra da zona certa mais perto do centro, prefere lote limpo e só derruba umas poucas árvores quando não há outro jeito (a madeira vai para o estoque). Obra nenhuma fica em cima da rua do plano; mina, porto, ponte, aqueduto, muralha e cemitério continuam onde a natureza pede.
+- **Fogo do bairro.** Com as casas espaçadas, a fogueira serve uma quadra e meia em volta (15 passos), em vez de uma fogueira para cada punhado de casas.
+- **Construir → Cidade.** O pincel das zonas: arrastar pelas quadras pinta Moradia, Serviços, Trabalho, Campo, Mata ou Automático (o povo decide pela primeira obra). Cada zona mostra uma barrinha de procura (gente sem cama, comida curta, a instituição que a cidade pede, a oficina que já dá para fazer). Os botões ligam ou desligam o plano (sem ele, volta o jeito antigo) e as ruas que o povo abre.
+- **Ao posicionar uma obra**, as quadras aparecem com a cor da zona, as ruas que faltam ficam tracejadas e a obra encaixa no lote livre mais perto do cursor.
+- **Avenidas.** A cada três quadras, a linha da rua vira avenida (dourada no plano) e é a primeira a ser calçada.
+- **Serviço de esquina.** Um armazém ou uma escola pode ocupar um lote de uma quadra de Moradia quando é o lugar mais perto do centro.
+
+**Terras largas (mundo novo).** O gerador de mundos novo deixa tudo em escala de cidade: serras, matas, campos e lagos com quase o dobro do tamanho, rios mais longos com a mesma largura, a borda do mar mais longe e o campo aberto de verdade (metade das árvores, moitas e pedras soltas no capim). O tamanho padrão do mundo novo passa a ser Enorme (256 × 256).
+
+**Todo mundo recomeça.** Com tanta mudança no chão e na cidade, os mundos de antes da 0.52 não abrem mais: na primeira vez que o aparelho abre esta versão, os saves antigos dele saem (um aviso conta por quê), o mundo antigo da nuvem é ignorado e um arquivo exportado antes não é importado.
+
 ## O que mudou na 0.51: pelos olhos
 
 Ao possuir alguém (o Avatar, da 0.21), o corpo fica nas suas mãos:

@@ -3,20 +3,22 @@
 (function (G) {
   'use strict';
   G.CFG = {
-    VERSION: '0.51.0',
+    VERSION: '0.52.0',
     VOZ_FE: 3,           // 0.24: fé que a primeira conversa do dia com Deus dá a cada pessoa
     // 0.14: com mais de CHRON_GRANDE vivos, nascimento não pausa o jogo nem vai um a um para a Crônica (fica o resumo do ano)
     CHRON_GRANDE: 40,
     SAVE_KEY: 'genesis.save.v1',
+    SAVE_VER: 52,   // 0.52: a cidade planejada e as terras largas. Mundo salvo antes disso não abre mais (todos recomeçam)
     // endereço do Web App do Google Apps Script (termina em /exec). Vazio = jogo só local.
     API_URL: 'https://script.google.com/macros/s/AKfycbzDy7z7jS8Xd9ejZINSNtR6_S7_3zmfqDaPa77NKVEoEFBY8N_F6-EHTvlsbX0-wGsQ/exec',
     CLOUD_SAVE_SEC: 180,
 
     // ---- mapa ----
     MAP: 128,
-    WORLD_GEN: 2,   // 0.18: a versão do gerador do mundo (2: com as regiões; o save antigo guarda a sua)            // 128 x 128 tiles: o tamanho dos mundos de antes da 0.16 (save sem tamanho abre com este)
+    WORLD_GEN: 3,   // 0.52: 3 = terras largas (biomas maiores, campo aberto); 2 = com as regiões
+      // 0.18: a versão do gerador do mundo (2: com as regiões; o save antigo guarda a sua)            // 128 x 128 tiles: o tamanho dos mundos de antes da 0.16 (save sem tamanho abre com este)
     // 0.16: o jogador escolhe o tamanho do mundo novo (o padrão é o grande, mais de duas vezes a área de antes)
-    MAP_SIZES: [{ n: 128, name: 'Médio' }, { n: 192, name: 'Grande' }, { n: 256, name: 'Enorme' }, { n: 384, name: 'Gigante' }], MAP_NEW: 192,
+    MAP_SIZES: [{ n: 128, name: 'Médio' }, { n: 192, name: 'Grande' }, { n: 256, name: 'Enorme' }, { n: 384, name: 'Gigante' }], MAP_NEW: 256,
     TILE: 16,            // px por tile
     CHUNK: 16,           // tiles por bloco de render
 

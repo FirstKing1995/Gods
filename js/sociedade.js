@@ -1182,7 +1182,7 @@
     const tem = (t) => S.buildings.some((b) => b.type === t);
     if (s.semCama >= 2 && faltaCasa(S)) out.push({ type: 'barraca', why: 'casa' });
     const fires = S.buildings.filter((b) => b.type === 'fogueira');
-    const casa = S.buildings.find((b) => b.built && Sm.def(b).cap && !fires.some((f) => Math.hypot(f.x - b.x, f.y - b.y) <= C.SOC_FOGO_LONGE));
+    const casa = S.buildings.find((b) => b.built && Sm.def(b).cap && !fires.some((f) => Math.hypot(f.x - b.x, f.y - b.y) <= (G.Urbe ? G.Urbe.fogoLonge(S) : C.SOC_FOGO_LONGE)));   // 0.52: na cidade com ruas, o fogo do bairro serve mais longe
     if (casa) out.push({ type: 'fogueira', why: 'fogo', perto: casa });
     if (s.rot >= C.SOC_ROT && !tem('armazem') && G.Tech.buildOpen(S, 'armazem')) out.push({ type: 'armazem', why: 'armazem' });
     // 0.16: um bairro de casas longe de todo estoque pede um armazém no meio dele (é por ali que vão entregar e pegar)
@@ -1284,6 +1284,8 @@
       }
       return tiles.length >= 4 ? { x: b.x, y: b.y, tiles } : null;
     }
+    // 0.52: o plano da cidade (quadras, lotes e zonas); sem lote no plano, o jeito antigo
+    if (G.Urbe) { const u = G.Urbe.lugar(S, f.type, f.perto || null); if (u) return u; }
     if (f.type === 'fogueira') return f.perto ? lugar(S, 'fogueira', f.perto.x + 1, f.perto.y + 1, 2, 5) : null;
     // 0.16: o armazém não fica mais preso ao centro: o das casas longe vai para o meio delas
     if (f.type === 'armazem') return f.perto ? lugar(S, 'armazem', f.perto.x + 1, f.perto.y + 1, 2, 9) : lugar(S, 'armazem', cx, cy, 2, 9);
@@ -1311,7 +1313,8 @@
     if (q.type === 'cerca') {
       for (const i of q.tiles) if (K.markFence(S, i, true)) { ok = true; const j = K.fenceJobAt(S, i); if (j) j.povo = 1; }
     } else {
-      if (Sm.canPlace(S, q.type, q.x, q.y)) { const at = ondeObra(S, { type: q.type, why: q.why, perto: Sm.building(S, q.pid) }); if (!at) return false; q.x = at.x; q.y = at.y; }
+      if (G.Urbe) G.Urbe.prepara(S, q.type, q.x, q.y);   // 0.52: o povo derruba as poucas árvores do lote
+      if (Sm.canPlace(S, q.type, q.x, q.y)) { const at = ondeObra(S, { type: q.type, why: q.why, perto: Sm.building(S, q.pid) }); if (!at) return false; q.x = at.x; q.y = at.y; if (G.Urbe) G.Urbe.prepara(S, q.type, q.x, q.y); }
       const b = Sm.placeBlueprint(S, q.type, q.x, q.y);
       if (b) { b.povo = 1; ok = true; }
     }

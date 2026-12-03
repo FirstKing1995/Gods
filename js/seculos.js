@@ -368,6 +368,7 @@
   }
   // o povo marca sozinho a obra que a próxima idade pede (o marco), quando o resto já está perto
   function lugar(S, t) {
+    if (G.Urbe) { const u = G.Urbe.lugar(S, t, null); if (u && G.Urbe.prepara(S, t, u.x, u.y)) return u; }   // 0.52
     for (let r = 3; r < 30; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
       const x = S.camp.x + dx, y = S.camp.y + dy;

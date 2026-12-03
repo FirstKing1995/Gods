@@ -3,7 +3,7 @@
 // está na frente (árvore, gente, água, estoque), corta a árvore com E, leva a madeira e guarda ao passar no estoque;
 // a ação para se o corpo se afasta; sair solta o corpo; de noite, com você no controle, o corpo não vai dormir sozinho
 globalThis.G = globalThis.G || {};
-for (const f of ['core', 'config', 'world', 'sim', 'family', 'life', 'tech', 'invencoes', 'obras', 'fauna', 'bichos', 'campo', 'ai', 'god', 'deus', 'narrator', 'povos', 'minas', 'memoria', 'sociedade', 'gente', 'cidade', 'regioes', 'mar', 'eras', 'avatar', 'olhos', 'visita', 'save', 'offline']) require('../js/' + f + '.js');
+for (const f of ['core', 'config', 'world', 'sim', 'family', 'life', 'tech', 'invencoes', 'obras', 'urbe', 'fauna', 'bichos', 'campo', 'ai', 'god', 'deus', 'narrator', 'povos', 'minas', 'memoria', 'sociedade', 'gente', 'cidade', 'regioes', 'mar', 'eras', 'avatar', 'olhos', 'visita', 'save', 'offline']) require('../js/' + f + '.js');
 const { W, Sim, CFG: C, Family: F, God, Tech: T, Life: L, Campo: K, Deus: D, Soc: So, Avatar: Av, Olhos: Ol } = G;
 let ok = 0, bad = 0;
 function check(name, cond, info) {

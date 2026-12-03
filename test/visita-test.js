@@ -3,7 +3,7 @@
 // a abertura do mundo (no save e no resumo que vai ao ranking), o que dá para mandar e quanto custa, o recado que
 // chega (cada ajuda, cada sabotagem, nunca duas vezes o mesmo), o que segura a sabotagem e o resumo do mundo visitado
 globalThis.G = globalThis.G || {};
-for (const f of ['core', 'config', 'world', 'sim', 'family', 'life', 'tech', 'invencoes', 'obras', 'fauna', 'bichos', 'campo', 'ai', 'god', 'deus', 'narrator', 'povos', 'minas', 'memoria', 'sociedade', 'gente', 'cidade', 'regioes', 'mar', 'eras', 'avatar', 'visita', 'save', 'offline']) require('../js/' + f + '.js');
+for (const f of ['core', 'config', 'world', 'sim', 'family', 'life', 'tech', 'invencoes', 'obras', 'urbe', 'fauna', 'bichos', 'campo', 'ai', 'god', 'deus', 'narrator', 'povos', 'minas', 'memoria', 'sociedade', 'gente', 'cidade', 'regioes', 'mar', 'eras', 'avatar', 'visita', 'save', 'offline']) require('../js/' + f + '.js');
 const { W, Sim, Save, Visita: V, Family: F, God } = G;
 let ok = 0, bad = 0;
 function check(name, cond, info) {

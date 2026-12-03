@@ -38,16 +38,22 @@
       objGrid: new Int32Array(n).fill(-1), bgrid: new Int32Array(n).fill(-1),
       objs: [],
     };
+    // 0.52 (gerador 3): a terra em escala de cidade. As manchas (serra, mata, campo, lago) ficam quase duas vezes
+    // maiores, o rio corre mais longe com a mesma largura e o campo aberto fica aberto de verdade
+    const K = gen >= 3 ? 1.9 : 1, KR = gen >= 3 ? 1.5 : 1, RIO = gen >= 3 ? 0.024 / 1.5 : 0.024;
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const i = y * W + x;
         const nx = (x + 0.5) / W * 2 - 1, ny = (y + 0.5) / H * 2 - 1;
-        let e = 0.5 + 0.62 * nE.fbm(x / 58, y / 58, 5, 2, 0.5);
+        let e = 0.5 + 0.62 * nE.fbm(x / (58 * K), y / (58 * K), 5, 2, 0.5);
         const box = Math.max(Math.abs(nx), Math.abs(ny));
         const rad = Math.sqrt(nx * nx + ny * ny) / Math.SQRT2;
-        e -= U.smooth(0.62, 1.0, Math.max(box, rad * 1.05)) * 0.5 + U.smooth(0.88, 1.0, box) * 0.35;
-        const m = 0.5 + 0.65 * nM.fbm(x / 44 + 40, y / 44 - 20, 4, 2, 0.5);
-        const r = Math.abs(nR.fbm(x / 62 + 7, y / 62 - 3, 3, 2, 0.5));
+        // a ilha: no gerador 3 o mar começa mais perto da borda (mais terra para a cidade crescer)
+        if (gen >= 3) e += 0.015 - U.smooth(0.72, 1.0, Math.max(box, rad * 1.02)) * 0.55 - U.smooth(0.9, 1.0, box) * 0.35;
+        else e -= U.smooth(0.62, 1.0, Math.max(box, rad * 1.05)) * 0.5 + U.smooth(0.88, 1.0, box) * 0.35;
+        const m = 0.5 + 0.65 * nM.fbm(x / (44 * K) + 40, y / (44 * K) - 20, 4, 2, 0.5);
+        // o rio do gerador 3: a mesma conta, esticada, e o limite menor (a largura fica a mesma)
+        const r = Math.abs(nR.fbm(x / (62 * KR) + 7, y / (62 * KR) - 3, 3, 2, 0.5)) * (0.024 / RIO);
         w.elev[i] = e; w.moist[i] = m; w.riv[i] = r;
         w.tile[i] = classify(e, m, r);
       }
@@ -84,7 +90,7 @@
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x;
       let e = w.elev[i], m = w.moist[i];
-      const clima = 0.5 + 0.7 * nC.fbm(x / 140, y / 140, 3, 2, 0.5);
+      const clima = 0.5 + 0.7 * nC.fbm(x / (140 * (w.gen >= 3 ? 1.6 : 1)), y / (140 * (w.gen >= 3 ? 1.6 : 1)), 3, 2, 0.5);
       const seco = sm(0.56, 0.7, clima) * (1 - sm(0.68, 0.74, e)), umido = sm(0.44, 0.32, clima);
       const costa = mar[i] <= 6 ? 1 - mar[i] / 7 : 0;
       const poca = nP.fbm(x / 7, y / 7, 2, 2, 0.5);
@@ -122,7 +128,9 @@
       for (let x = 1; x < W - 1; x++) {
         const i = y * W + x, t = w.tile[i];
         if (IS_WATER[t]) continue;
-        const h = G.hash2(x, y, s + 101), hv = G.hash2(x, y, s + 202), e = w.elev[i];
+        let h = G.hash2(x, y, s + 101);
+        const hv = G.hash2(x, y, s + 202), e = w.elev[i];
+        if (w.gen >= 3 && (t === T.GRASS || t === T.DRY)) h = Math.min(0.999, h * 2);   // 0.52: no campo, metade das árvores, moitas e pedras soltas
         const v = Math.floor(hv * 3);
         const tree = (arau) => addObj(w, 'tree', x, y, { sp: arau ? 'arau' : 'broad', v });
         // Etapa 17: o que só nasce em cada região
