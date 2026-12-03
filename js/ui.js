@@ -1661,7 +1661,7 @@
     if (!Av || !S.avatar || !p.alive) return '';
     let h = p.abencoado ? '<p class="small"><b>' + (p.sex === 'F' ? 'Abençoada' : 'Abençoado') + '</b>: ' + esc(Av.DONS[p.abencoado.dom]) + '.</p>' : '';
     if (Av.ativoEm(S, p)) {
-      h += '<p class="small">Você está em ' + esc(p.name) + '. Toque no chão para andar; perto de alguém, escolha o que fazer. Custa ' + C.AVATAR_PODER_H + ' de Poder por hora.</p><div class="av-acoes">' +
+      h += '<p class="small">Você está em ' + esc(p.name) + '. Ande com WASD, as setas ou o direcional (ou toque no chão); E ou Agir faz o que está na frente, V ou Vista mostra o mundo pelos olhos dele, Q sai. Perto de alguém, escolha o que fazer. Custa ' + C.AVATAR_PODER_H + ' de Poder por hora.</p><div class="av-acoes">' +
         Object.keys(Av.ACOES).map((k) => { const w = Av.acaoWhy(S, k, UI.sel.person !== p.id ? UI.sel.person : 0); return '<button type="button" class="btn btn-small" data-act="av-acao" data-k="' + k + '" title="' + esc(Av.ACOES[k].desc + (w ? ' (' + w + ')' : '')) + '"' + (w ? ' disabled' : '') + '>' + Av.ACOES[k].nome + '</button>'; }).join('') +
         '<button type="button" class="btn btn-small" data-act="av-soltar">Sair</button></div>';
     } else if (Av.ativo(S) && Av.quem(S)) {

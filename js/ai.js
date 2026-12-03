@@ -181,6 +181,7 @@
     return d;
   }
   AI.isDepot = (S, i) => depots(S).m[i] === 1;
+  AI.deposit = (S, p) => deposit(S, p);   // 0.51: o corpo que você controla guarda o que trouxe
   function toCamp(S, p) { const d = depots(S); return route(S, p, (i) => d.m[i], 180, false, d.box); }
   // o centro mesmo (a greve, quem dorme sem abrigo junto dos outros)
   function toCenter(S, p) { return route(S, p, (i) => (Sim.isCamp(S, i) ? 1 : 0), 180, false, campBox(S)); }
@@ -1019,7 +1020,7 @@
     run(S, p, a) {
       if (!G.Avatar || !G.Avatar.ativoEm(S, p)) return DONE;
       if (a.stage === 'go') { if (moving(p)) return RUN; a.stage = 'espera'; }
-      if (p.avDest || S.ctx.night) return DONE;   // de noite a ordem acaba, e o corpo vai dormir
+      if (p.avDest || (S.ctx.night && !S.avatar.ctl)) return DONE;   // de noite a ordem acaba, e o corpo vai dormir (0.51: a não ser que você esteja nas mãos dele)
       return RUN;
     },
   };
@@ -2330,7 +2331,7 @@
   function scoreList(S, p) {
     // Etapa 21: o corpo possuído faz o que você manda (as urgências do corpo ainda passam na frente, em urgentNeed)
     // de noite, o corpo dorme como qualquer corpo (é aí que o filho abençoado pode ser concebido, com o par de sempre)
-    if (G.Avatar && G.Avatar.ativoEm(S, p) && !S.ctx.night) return [{ type: 'avatar', score: 999 }];
+    if (G.Avatar && G.Avatar.ativoEm(S, p) && (!S.ctx.night || S.avatar.ctl)) return [{ type: 'avatar', score: 999 }];   // 0.51: com você no controle, nem a noite tira o corpo
     const n = p.needs, ctx = S.ctx, out = [];
     const add = (type, s, extra) => {
       if (!(s > 0)) return;

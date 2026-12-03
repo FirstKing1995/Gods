@@ -928,12 +928,177 @@
       drawWeather(S, dt);
       drawSky(S, now);
     }
+    if (S) drawOlhar(S, alpha);   // 0.51: na vista de cima, só o que o corpo possuído enxerga fica claro
     if (S && ov.follow) drawFollow(S, ov.follow, alpha, now);   // por cima da noite: quem é seguido aparece a qualquer hora
     if (ov.ring) drawRing(ov.ring);
     if (ov.beam) drawBeam(ov, now);
     if (bolts.length) drawBolts(now);
     if (ondas.length) drawOndas(now);
     if (vfx.length) drawVfx(now);   // 0.42
+  };
+
+
+  // ---------- 0.51: pelos olhos de quem você possui ----------
+  // R.escuro: o quanto a noite (e a chuva) escurecem agora, a mesma conta da luz da vista de cima
+  R.escuro = function (S) {
+    let dark = darkness(S.ck.hour);
+    if (G.Life && S.life && G.Life.moonUp(S) && !S.precip) dark *= 0.7;
+    if (S.precip) dark = Math.max(dark, S.precip === 'chuva' ? 0.24 : 0.16);
+    if (G.Narr && G.Narr.is(S, 'tempestade')) dark = Math.max(dark, 0.36);
+    return dark;
+  };
+  // a vista de cima com o corpo possuído: em volta dele, o que ele vê (mais à frente do que atrás); o resto escurece
+  function drawOlhar(S, alpha) {
+    const Ol = G.Olhos;
+    if (!Ol || !Ol.ativo(S)) return;
+    const p = G.Avatar.quem(S);
+    if (!p || p.inTent) return;
+    const v = Ol.visao(S, p), x = Ol.controlando(p) ? p.x : U.lerp(p.px, p.x, alpha), y = Ol.controlando(p) ? p.y : U.lerp(p.py, p.y, alpha);
+    const sx = x * TS * sc + ox, sy = (y * TS - 6) * sc + oy, r = v.r * TS * sc;
+    const fx = Math.cos(v.ang) * r * 0.32, fy = Math.sin(v.ang) * r * 0.32;
+    const g = ctx.createRadialGradient(sx + fx, sy + fy, r * 0.45, sx + fx * 0.5, sy + fy * 0.5, r * 1.2);
+    g.addColorStop(0, 'rgba(12,10,24,0)');
+    g.addColorStop(0.55, 'rgba(12,10,24,' + (v.a * 0.45).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(12,10,24,' + v.a.toFixed(3) + ')');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // o chão de um pedaço do mapa em pixels (para a primeira pessoa pintar o chão em perspectiva). Usa o mesmo pedaço
+  // da vista de cima; refaz no máximo R.chaoBudget por quadro
+  const chaoPx = new Map();
+  R.chaoBudget = 0;
+  R.chaoInicio = function (S) {
+    const w = S.world, season = S.ck.season;
+    neveStep = A.visual === 'novo' ? neveDe(S.ck) : 0;
+    const key = w.seed + ':' + season + ':' + neveStep;
+    if (key !== chunkKey) { chunks.clear(); chunkKey = key; }
+    R.chaoBudget = 2;
+    lastS = S; FX = frameIdx(S);
+  };
+  R.chaoChunk = function (S, cx, cy) {
+    const w = S.world;
+    if (cx < 0 || cy < 0 || cx * CH >= w.W || cy * CH >= w.H) return null;
+    const k = cx + ',' + cy;
+    let c = chunks.get(k);
+    if ((!c || dirty.has(k)) && R.chaoBudget > 0) { R.chaoBudget--; dirty.delete(k); c = renderChunk(w, cx, cy, S.ck.season); chunks.set(k, c); }
+    if (!c) return null;
+    const e = chaoPx.get(k);
+    if (e && e.c === c) return e.buf;
+    const x = c.getContext('2d');
+    const buf = new Uint32Array(x.getImageData(0, 0, CPX, CPX).data.buffer);
+    chaoPx.set(k, { c, buf });
+    if (chaoPx.size > 64) chaoPx.delete(chaoPx.keys().next().value);
+    return buf;
+  };
+  R.CPX = CPX; R.TS = TS;
+
+  // o que está em volta de (cx, cy) até r passos, como na lista do quadro: cada item com o ponto do chão onde se
+  // apoia (x, y, em passos) e a largura (w, em passos)
+  R.olhosItens = function (S, cx, cy, r, alpha) {
+    const w = S.world, out = [], r2 = r * r;
+    const perto = (x, y) => (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r2;
+    const tx0 = Math.max(0, Math.floor(cx - r)), ty0 = Math.max(0, Math.floor(cy - r)), tx1 = Math.min(w.W - 1, Math.ceil(cx + r)), ty1 = Math.min(w.H - 1, Math.ceil(cy + r));
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      const i = ty * w.W + tx;
+      if (!perto(tx + 0.5, ty + 0.5)) continue;
+      if (w.fence && w.fence[i]) out.push({ fe: i, x: tx + 0.5, y: ty + 0.8, w: 1 });
+      const oi = w.objGrid[i];
+      if (oi < 0) continue;
+      const o = w.objs[oi];
+      if (o.k === 'gone') continue;
+      out.push({ o, x: tx + 0.5, y: ty + 0.75, w: 1 });
+    }
+    for (const b of S.buildings) {
+      const bx = b.x + b.w / 2, by = b.y + b.h * 0.6;
+      if (!perto(bx, by) && !perto(b.x, b.y) && !perto(b.x + b.w, b.y + b.h)) continue;
+      out.push({ b, x: bx, y: by, w: b.w });
+    }
+    for (const p of S.people) {
+      if (!p.alive || p.inTent || p.carriedBy) continue;
+      const ctl = G.Olhos && G.Olhos.controlando(p);
+      const x = ctl ? p.x : U.lerp(p.px, p.x, alpha), y = ctl ? p.y : U.lerp(p.py, p.y, alpha);
+      if (perto(x, y)) out.push({ p, x, y, w: 1 });
+    }
+    if (S.fauna) for (const e of S.fauna.ents) {
+      if (e.gone || e.hidden) continue;
+      const x = U.lerp(e.px, e.x, alpha), y = U.lerp(e.py, e.y, alpha);
+      if (perto(x, y)) out.push({ c: e, x, y, w: 1 });
+    }
+    if (S.campo) for (const a of S.campo.bichos) {
+      const x = U.lerp(a.px, a.x, alpha), y = U.lerp(a.py, a.y, alpha);
+      if (perto(x, y)) out.push({ cr: a, x, y, w: 1 });
+    }
+    if (S.narr) for (const e of S.narr.ents) {
+      if (e.gone) continue;
+      const x = U.lerp(e.px, e.x, alpha), y = U.lerp(e.py, e.y, alpha);
+      if (perto(x, y)) out.push({ e, x, y, w: 1 });
+    }
+    return out;
+  };
+
+  // o cartão de um item: o desenho de cima dele num quadro à parte, com o pé no meio da base. As coisas paradas
+  // (árvore, pedra, obra) ficam guardadas e são refeitas de tempos em tempos; gente e bicho, a cada quadro.
+  // dir: o lado que a pessoa ou o bicho mostra para quem olha (0 de frente, 1 de costas, 2 e 3 de lado)
+  const cartoes = new Map();
+  function cartao(key, w, h) {
+    let e = cartoes.get(key);
+    if (!e || e.c.width !== w || e.c.height !== h) {
+      const [c, x] = A.mk(w, h);
+      x.imageSmoothingEnabled = false;
+      e = { c, x, t: -1e9 };
+      cartoes.set(key, e);
+      if (cartoes.size > 600) cartoes.delete(cartoes.keys().next().value);
+    }
+    return e;
+  }
+  const BASE = 6;   // a folga embaixo do pé (a sombra)
+  function noCartao(e, ax, ay, fn) {
+    const sv = ctx, so = ox, sy = oy, ss = sc;
+    ctx = e.x; sc = 1; ox = Math.round(e.c.width / 2 - ax); oy = Math.round(e.c.height - BASE - ay);
+    e.x.clearRect(0, 0, e.c.width, e.c.height);
+    try { fn(); } catch (err) { /* um desenho que falha não derruba o quadro */ } finally { ctx = sv; ox = so; oy = sy; sc = ss; }
+  }
+  R.CARTAO_BASE = BASE;
+  R.cartao = function (S, it, now, dir) {
+    const season = S.ck.season, snow = season === 3;
+    if (it.o) {
+      const o = it.o, key = 'o' + o.id;
+      const e = cartao(key, 80, 112), sig = o.k + ':' + season + ':' + neveStep + ':' + (o.fruit || 0) + ':' + (o.ch || 0) + ':' + (o.grow || 0);
+      if (e.sig !== sig || now - e.t > 1500) { e.sig = sig; e.t = now; noCartao(e, (o.x + 0.5) * TS, (o.y + 1) * TS - 2, () => drawObj(o, season, snow, false, S, now)); }
+      return e.c;
+    }
+    if (it.b) {
+      const b = it.b, e = cartao('b' + b.id, b.w * TS + 48, b.h * TS + 104);
+      const sig = (b.lv || 0) + ':' + (b.built ? 1 : 0) + ':' + Math.floor((b.prog || 0) * 10) + ':' + season + ':' + neveStep + ':' + (b.kind || '');
+      if (e.sig !== sig || now - e.t > 900) {
+        e.sig = sig; e.t = now;
+        noCartao(e, (b.x + b.w / 2) * TS, (b.y + b.h) * TS, () => {
+          if (b.type === 'roca' && b.built) { for (let r = 0; r < 3; r++) drawBuilding(S, b, now, r); if (G.Sim.jobOf(b)) drawBuilding(S, b, now); }
+          else if (b.type === 'curral') { drawBuilding(S, b, now, undefined, 'back'); drawBuilding(S, b, now, undefined, 'front'); }
+          else drawBuilding(S, b, now);
+        });
+      }
+      return e.c;
+    }
+    if (it.fe !== undefined) {
+      const i = it.fe, e = cartao('f' + i, 32, 40);
+      if (now - e.t > 3000) { e.t = now; noCartao(e, ((i % S.world.W) + 0.5) * TS, (((i / S.world.W) | 0) + 1) * TS, () => drawFence(S, i, snow)); }
+      return e.c;
+    }
+    // o que se mexe: o lado que mostra depende de onde está quem olha
+    const ser = it.p || it.c || it.cr || it.e;
+    const e = cartao((it.p ? 'p' : it.c ? 'c' : it.cr ? 'r' : 'e') + (ser.id || 0), it.p ? 48 : 64, it.p ? 64 : 64);
+    const d0 = ser.dir;
+    if (dir !== undefined && d0 !== undefined) ser.dir = dir;
+    noCartao(e, it.x * TS, it.y * TS + (it.p ? 5 : 4), () => {
+      if (it.p) drawPerson(S, it.p, it.x, it.y, now);
+      else if (it.c) drawBicho(it.c, it.x, it.y, now);
+      else if (it.cr) drawCria(S, it.cr, it.x, it.y);
+      else drawEnt(S, it.e, it.x, it.y, now);
+    });
+    if (d0 !== undefined) ser.dir = d0;
+    return e.c;
   };
 
   // ---------- 0.42: efeitos animados (PVFX Foundry, CC0) e o peso dos golpes ----------
@@ -2100,7 +2265,7 @@
     const fw = iaF ? iaF.fw : kid ? A.KID_W : 8, fh = iaF ? iaF.fh : kid ? A.KID_H : 14;
     const wx = x * TS, wy = y * TS;
     blit(A.spr.shadow, wx - 6, wy + 2);
-    const a = p.act;
+    const a = (G.Olhos && G.Olhos.act(p)) || p.act;   // 0.51: o que você faz com o corpo possuído
     const babies = (FX && FX.carried.get(p.id)) || NADA;
     if (p.sleeping && iaF && iaF.deita) {   // 0.49.4: deitado, a cabeça à esquerda, com a coberta por cima
       const im = iaF.deita, lx = wx - Math.round(im.width / 2), ly = wy + 3 - im.height;
@@ -2129,7 +2294,7 @@
       blit(A.spr.z, wx + 4 + t * 2, wy - 12 - t * 5, Math.max(0, 1 - t / 2));
       return;
     }
-    const moving = p.path && p.pathI < p.path.length;
+    const moving = (p.path && p.pathI < p.path.length) || (G.Olhos && G.Olhos.andando(p));   // 0.51
     let frame = 0;
     if (moving) frame = iaF ? [1, 3, 2, 3][Math.floor(p.walk * 7) % 4] : 1 + (Math.floor(p.walk * 5) % 2);   // 0.49.4: passo, meio, passo, meio
     const work = a && (a.stage === 'work' || a.stage === 'build' || (a.type === 'roca' && (a.stage === 'plant' || a.stage === 'weed' || a.stage === 'harvest')) || (a.type === 'criacao' && a.stage === 'tend'));
