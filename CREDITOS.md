@@ -38,6 +38,7 @@ Tocados por `js/audio.js` (tabela AMOSTRA); se um arquivo não carregar, o jogo 
 
 ## Arte da abertura (0.54), em `arte/`
 - **cena-larga.webp, cena-pe.webp e logo.webp**: geradas no Gemini (Google), na conta do autor do jogo, em 03/12/2026, a partir de pedidos escritos para o Gods (a roda da fogueira com os quatro povos, o rito da erva-do-sonho e a luz divina; a logo pintada a pincel). Os pedidos e os originais ficam fora do jogo, em `GODS/arte-abertura/`. A animação por cima (fogo, fumaça, feixe, estrelas, vaga-lumes) é feita por código em `js/abertura.js`.
+- **cena-larga.mp4 e cena-pe.mp4** (0.54.3): vídeos gerados no Veo, pelo Gemini (Google), na conta do autor do jogo, em 03/12/2026, a partir das pinturas acima, com um pedido de loop calmo e luz mais suave. O loop sem emenda (o fim esmaece no começo) e o corte foram feitos com ffmpeg; os originais e os pedidos ficam em `GODS/arte-abertura/video/`. O vídeo toca mudo.
 - O som da abertura reaproveita o ambiente gravado (noite e fogo) e a faixa sonho, já listados acima.
 
 ## Fontes (SIL Open Font License 1.1)
