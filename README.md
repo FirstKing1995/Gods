@@ -2,6 +2,8 @@
 
 ## O que mudou na 0.54: a abertura e o seu dia com o povo
 
+**0.54.3.** A abertura virou vídeo: a mesma cena animada no Veo (pelo Gemini), em loop calmo como os vídeos de lofi, com o fogo, a fumaça da erva, os vaga-lumes e as estrelas se mexendo e a câmera parada. Há uma versão larga (computador) e uma em pé (celular), de 7 segundos cada, que emendam o fim no começo sem pulo. A luz de Deus ficou bem mais delicada: um véu claro e acolhedor em vez do holofote. Enquanto o vídeo carrega, fica a pintura animada por código, que também ficou com a luz mais suave.
+
 **0.54.2.** A frase da abertura virou uma pergunta: "Que tipo de Deus você é?" (no lugar de "Um casal · um lugar · todas as eras"). O menu do jogo ganhou abas: Jogo (salvar, exportar, narrador, tempo fora, tom, voltar ao título), Tela (visual do mundo, interface, efeito miniatura), Som e Atalhos (esta some no celular).
 
 **0.54.1.** Em telas mais quadradas (4:3, 16:10), a cena da abertura se ajeita para a roda da fogueira ficar inteira à direita do menu, em vez de ficar escondida atrás dele; e a cena surge aos poucos do azul da noite quando termina de carregar.

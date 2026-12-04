@@ -1763,7 +1763,7 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
 (function (G) {
   'use strict';
   G.CFG = {
-    VERSION: '0.54.2',
+    VERSION: '0.54.3',
     VOZ_FE: 3,           // 0.24: fé que a primeira conversa do dia com Deus dá a cada pessoa
     // 0.14: com mais de CHRON_GRANDE vivos, nascimento não pausa o jogo nem vai um a um para a Crônica (fica o resumo do ano)
     CHRON_GRANDE: 40,
@@ -31681,6 +31681,59 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
     img.src = ARTE[k].src;
   }
   const qualArte = () => (H > W * 1.05 ? 'pe' : 'larga');
+  // 0.54.3: a cena em vídeo (feita no Veo, pelo Gemini, a partir da pintura): um loop calmo, mudo (o som é o do jogo).
+  // Enquanto o vídeo não roda (ou se falhar), fica a pintura animada por código.
+  // foco: o meio da roda no quadro do vídeo, que nunca sai da tela
+  // veu: o véu de noite sobre o feixe do vídeo [meio, meia largura no alto, até onde desce, meia largura embaixo]: a luz de Deus
+  // fica sutil e delicada (o vídeo ainda trazia o feixe forte da pintura)
+  const VIDEO = {
+    larga: { src: 'arte/cena-larga.mp4', w: 1280, h: 720, foco: [0.6, 0.72], veu: [0.598, 0.062, 0.62, 0.11] },
+    pe: { src: 'arte/cena-pe.mp4', w: 720, h: 1280, foco: [0.54, 0.55], veu: [0.54, 0.07, 0.5, 0.13] },
+  };
+  const video = {};
+  Ab._video = video;   // para inspecionar no console
+  function carregaVideo(k) {
+    if (video[k] || !VIDEO[k] || typeof document === 'undefined') return;
+    const el = document.createElement('video'), v = video[k] = { el, ok: false, em: 0 };
+    el.muted = true; el.loop = true; el.playsInline = true; el.preload = 'auto';
+    el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
+    el.addEventListener('playing', () => { v.ok = true; });
+    el.addEventListener('error', () => { v.falhou = true; });
+    el.src = VIDEO[k].src;
+    const p = el.play(); if (p && p.catch) p.catch(() => { v.parado = true; });
+  }
+  function quadroVideo(now, k) {
+    const D = VIDEO[k], v = video[k], el = v.el;
+    if (el.paused && !v.parado) { const p = el.play(); if (p && p.catch) p.catch(() => { v.parado = true; }); }
+    const vw = el.videoWidth || D.w, vh = el.videoHeight || D.h;
+    let sc = Math.max(W / vw, H / vh) * 1.02;
+    const livre = k === 'larga' ? cartaoDireita(now) : 0;
+    // só um empurrão para a direita (60% do caminho): a roda sai de trás do cartão sem o vídeo crescer demais, e o plano continua aberto
+    const tx = livre > 0 && livre < W * 0.75 ? W / 2 + ((livre + W) / 2 - W / 2) * 0.6 : W / 2;
+    if (tx !== W / 2) sc = Math.max(sc, tx / D.foco[0] / vw, (W - tx) / (1 - D.foco[0]) / vw);
+    const iw = vw * sc, ih = vh * sc;
+    let ox = tx - D.foco[0] * iw, oy = H / 2 - D.foco[1] * ih;
+    ox = Math.min(0, Math.max(W - iw, ox)) - mouse.x * W * 0.008; oy = Math.min(0, Math.max(H - ih, oy)) - mouse.y * H * 0.006;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.drawImage(el, ox, oy, iw, ih);
+    if (D.veu) {   // camadas largas e fracas por fora, estreitas por dentro: borda macia, sem risco
+      const [cx, w0, y1, w1] = D.veu, X = ox + cx * iw, Y1 = oy + y1 * ih;
+      for (let q = 0; q < 6; q++) {
+        const e = 1.7 - q * 0.17, a = 0.075 + q * 0.012;
+        const g = ctx.createLinearGradient(0, oy, 0, Y1);
+        g.addColorStop(0, 'rgba(14,22,52,' + a.toFixed(3) + ')'); g.addColorStop(0.55, 'rgba(14,22,52,' + (a * 0.6).toFixed(3) + ')'); g.addColorStop(1, 'rgba(14,22,52,0)');
+        ctx.fillStyle = g; ctx.beginPath();
+        ctx.moveTo(X - w0 * e * iw, oy); ctx.lineTo(X + w0 * e * iw, oy); ctx.lineTo(X + w1 * e * iw, Y1); ctx.lineTo(X - w1 * e * iw, Y1); ctx.closePath(); ctx.fill();
+      }
+    }
+    const g = ctx.createRadialGradient(W * 0.55, H * 0.5, Math.min(W, H) * 0.35, W * 0.55, H * 0.5, Math.max(W, H) * 0.85);
+    g.addColorStop(0, 'rgba(8,12,30,0)'); g.addColorStop(1, 'rgba(8,12,30,0.35)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // a troca da pintura para o vídeo é um esmaecer, sem pulo
+    if (!v.em) v.em = now;
+    const fade = 1 - Math.min(1, (now - v.em) / 900);
+    if (fade > 0 && arte[k] && arte[k].ok) { ctx.globalAlpha = fade * fade; quadroArte(now); ctx.globalAlpha = 1; }
+  }
   let V = null;   // o que anda no modo arte (vaga-lumes, faíscas, pó, estrela cadente)
   function vivos(D) {
     const r = rnd(4321);
@@ -31763,14 +31816,14 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
     for (let q = 0; q < 6; q++) {
       const v = q / 5, lt = wt * (1 - v * 0.7) / 2, lb = wb * (1 - v * 0.75) / 2;
       const g = ctx.createLinearGradient(0, by0, 0, by1);
-      const a = (0.012 + v * 0.01) * (0.6 + 0.8 * pulso);
+      const a = (0.005 + v * 0.004) * (0.7 + 0.6 * pulso);   // 0.54.3: luz mais delicada (o usuário achou forte)
       g.addColorStop(0, 'rgba(255,226,160,' + (a * 1.4).toFixed(3) + ')'); g.addColorStop(0.7, 'rgba(255,226,160,' + a.toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,226,160,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(bx0 - lt, by0); ctx.lineTo(bx0 + lt, by0); ctx.lineTo(bx1 + lb, by1); ctx.lineTo(bx1 - lb, by1); ctx.closePath(); ctx.fill();
     }
     for (const p of V.po) {
       p.u = (p.u + p.v * dt * (calmo ? 0 : 1)) % 1;
       const y = by0 + (by1 - by0) * p.u, larg = (wt + (wb - wt) * p.u) * 0.45, x = bx0 + (bx1 - bx0) * p.u + p.d * larg + Math.sin(t * 0.7 + p.f) * 6 * sc;
-      const a = 0.55 * Math.sin(p.u * Math.PI) * (0.6 + 0.4 * Math.sin(t * 2 + p.f));
+      const a = 0.3 * Math.sin(p.u * Math.PI) * (0.6 + 0.4 * Math.sin(t * 2 + p.f));
       ctx.fillStyle = 'rgba(255,238,190,' + a.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(x, y, p.r * Math.max(0.8, u * 1.6), 0, TAU); ctx.fill();
     }
     // a fumaça da erva: novelos macios subindo da tigela, do lilás ao verde-água, por cima dos que a pintura já tem
@@ -31835,7 +31888,8 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
   Ab.frame = function (now) {
     if (!on || !ctx || !L) return;
     const ka = qualArte();
-    carregaArte(ka);
+    carregaArte(ka); carregaVideo(ka);
+    if (video[ka] && video[ka].ok && !video[ka].falhou && video[ka].el.readyState >= 2) { quadroVideo(now, ka); return; }
     if (arte[ka].ok) { quadroArte(now); return; }
     if (!arte[ka].falhou) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#0d1530'; ctx.fillRect(0, 0, W, H); return; }   // carregando
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
