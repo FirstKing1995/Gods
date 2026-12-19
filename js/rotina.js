@@ -20,6 +20,10 @@
     nascer: { txt: 'Veja nascer uma criança', n: 1, conta: (S) => S.stats.births || 0 },
   };
   Ro.POOL = POOL;
+  // 0.55: a versão completa (main.js liga) traz mais um pedido por dia; a Bênção dobra o Poder que entra por 10 minutos
+  Ro.completo = false;
+  Ro.BENCAO_SEG = 600; Ro.BENCAO_DIA = 3;
+  const QUANTOS = () => (Ro.completo ? 4 : 3);
 
   Ro.hoje = function (d) {
     d = d || new Date();
@@ -30,12 +34,12 @@
   const diasEntre = (a, b) => Math.round((Date.UTC(...b.split('-').map((v, i) => +v - (i === 1 ? 1 : 0))) - Date.UTC(...a.split('-').map((v, i) => +v - (i === 1 ? 1 : 0)))) / 864e5);
   Ro.diasEntre = diasEntre;
   // sorteio fixo pela data e pela semente do mundo: o mesmo dia dá os mesmos pedidos, mesmo recarregando
-  function sorteia(S, dia) {
+  function sorteia(S, dia, q) {
     let h = 2166136261;
     for (const ch of dia + ':' + ((S.world && S.world.seed) || 0)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
     const ids = Object.keys(POOL).filter((k) => k !== 'nascer' || (S.stats.births || 0) > 0);   // nascer só depois do primeiro filho
     const out = [];
-    while (out.length < 3 && ids.length) { h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; out.push(ids.splice(h % ids.length, 1)[0]); }
+    while (out.length < q && ids.length) { h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; out.push(ids.splice(h % ids.length, 1)[0]); }
     return out;
   }
   const teto = (S) => (G.God && G.God.teto ? G.God.teto(S) : 100);
@@ -52,9 +56,13 @@
     dia = dia || Ro.hoje();
     let r = S.rotina;
     if (!r) r = S.rotina = { dia: '', ultimoPresente: '', serie: 0, pedidos: [], bonus: false };
+    const novo = (id) => ({ id, base: POOL[id].conta(S), feito: false });
     if (r.dia !== dia) {
       r.dia = dia; r.bonus = false;
-      r.pedidos = sorteia(S, dia).map((id) => ({ id, base: POOL[id].conta(S), feito: false }));
+      r.pedidos = sorteia(S, dia, QUANTOS()).map(novo);
+    } else if (Ro.completo && r.pedidos.length === 3) {   // 0.55: virou versão completa no meio do dia: o quarto pedido entra
+      const id = sorteia(S, dia, 7).find((k) => !r.pedidos.some((p) => p.id === k));
+      if (id) r.pedidos.push(novo(id));
     }
     return r;
   };
@@ -69,12 +77,36 @@
     return seguido ? (r.serie % 7) + 1 : 1;
   };
   Ro.valorPresente = (S, k) => Math.max(1, Math.round(teto(S) * PRESENTE[(k - 1) % 7]));
-  Ro.pegaPresente = function (S, dia) {
+  // vezes: 2 = em dobro (anúncio ou versão completa)
+  Ro.pegaPresente = function (S, dia, vezes) {
     dia = dia || Ro.hoje();
     if (!Ro.temPresente(S, dia)) return 0;
     const k = Ro.diaDaSerie(S, dia), r = S.rotina;
     r.serie = k; r.ultimoPresente = dia;
-    return ganha(S, PRESENTE[k - 1]);
+    if (vezes === 2) r.dobrado = dia;
+    return ganha(S, PRESENTE[k - 1] * (vezes === 2 ? 2 : 1));
+  };
+  // 0.55: quem já recebeu o presente simples ainda pode dobrar no mesmo dia (uma vez)
+  Ro.podeDobrar = (S, dia) => { dia = dia || Ro.hoje(); const r = Ro.estado(S, dia); return r.ultimoPresente === dia && r.dobrado !== dia; };
+  Ro.dobraPresente = function (S, dia) {
+    dia = dia || Ro.hoje();
+    if (!Ro.podeDobrar(S, dia)) return 0;
+    S.rotina.dobrado = dia;
+    return ganha(S, PRESENTE[(S.rotina.serie - 1) % 7]);
+  };
+
+  // ---------- 0.55: a hora da fé (no código, bencao; na tela não, para não confundir com o milagre Bênção): Poder em dobro por 10 minutos de jogo aberto e andando ----------
+  // o resto do tempo fica no save, em segundos de relógio; pausado ou fechado, não gasta (e o tempo fora não é abençoado)
+  const raiz = (S) => S.base || S;   // as outras tribos dividem o mesmo Deus
+  Ro.bencaoResta = (S) => { const r = S && raiz(S).rotina; return (r && r.bencao) || 0; };
+  Ro.abencoado = (S) => !S.safe && !S.resumido && Ro.bencaoResta(S) > 0;
+  Ro.abencoa = function (S) { const r = Ro.estado(raiz(S)); r.bencao = (r.bencao || 0) + Ro.BENCAO_SEG; return r.bencao; };
+  // dt em segundos de relógio, só com o mundo andando; devolve true no instante em que ela acaba
+  Ro.gastaBencao = function (S, dt) {
+    const r = raiz(S).rotina;
+    if (!r || !(r.bencao > 0)) return false;
+    r.bencao = Math.max(0, r.bencao - dt);
+    return r.bencao === 0;
   };
   // os pedidos de hoje, com o progresso
   Ro.pedidos = function (S, dia) {
@@ -86,7 +118,7 @@
     }).filter(Boolean);
   };
   Ro.prontos = (S, dia) => Ro.pedidos(S, dia).filter((p) => p.pronto).length;
-  // recolhe o prêmio de um pedido cumprido; o terceiro traz o bônus junto
+  // recolhe o prêmio de um pedido cumprido; o último traz o bônus junto
   Ro.recolhe = function (S, id, dia) {
     const r = Ro.estado(S, dia);
     const p = r.pedidos.find((q) => q.id === id), q = Ro.pedidos(S, dia).find((x) => x.id === id);

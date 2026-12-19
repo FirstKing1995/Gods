@@ -411,6 +411,9 @@
     $('#btn-menu').innerHTML = '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><rect y="1" width="16" height="2" fill="currentColor"/><rect y="6" width="16" height="2" fill="currentColor"/><rect y="11" width="16" height="2" fill="currentColor"/></svg>';
     $('#btn-menu').addEventListener('click', () => { $('#menu').hidden = !$('#menu').hidden; });
     $('#btn-rotina').addEventListener('click', () => UI.rotina());   // 0.54
+    $('#deus-bencao').addEventListener('click', () => { if (S && !S.base) UI.rotina(); });   // 0.55
+    $('#versao').textContent = 'v' + C.VERSION;
+    { const im = document.querySelector('.logo-img'), cai = () => im.remove(); if (im) { if (im.complete && !im.naturalWidth) cai(); else im.addEventListener('error', cai); } }   // 0.55: saiu do HTML por causa da CSP
     { // 0.54: o menu em abas
       const abas = document.querySelectorAll('.menu-abas [data-aba]'), partes = document.querySelectorAll('.menu-aba');
       const abre = (k) => { abas.forEach((b) => b.setAttribute('aria-selected', b.dataset.aba === k ? 'true' : 'false')); partes.forEach((p) => { p.hidden = p.dataset.aba !== k; }); };
@@ -596,39 +599,87 @@
   function paintRotina() {
     const Ro = G.Rotina, bt = $('#btn-rotina');
     if (!bt) return;
-    if (!Ro || !S || S.base) { bt.hidden = true; return; }
+    if (!Ro || !S || S.base) { bt.hidden = true; if (Ro && S) pintaBencao(); return; }
     const n = Ro.avisos(S), b = bt.querySelector('.rotina-n');
     bt.hidden = false; b.hidden = !n; b.textContent = n; bt.classList.toggle('tem', n > 0);
-    if (!$('#modal-rotina').hidden) pintaRotina();
+    if (!$('#modal-rotina').hidden) pintaRotina(); else pintaBencao();
     const hoje = Ro.hoje();
     if (rotinaAberta !== hoje && Ro.temPresente(S) && !outroModal() && $('#menu').hidden) { rotinaAberta = hoje; UI.rotina(); }
   }
   function pintaRotina() {
     const Ro = G.Rotina, k = Ro.diaDaSerie(S), tem = Ro.temPresente(S), ps = Ro.pedidos(S);
-    const sig = k + ':' + tem + ':' + JSON.stringify(ps);
+    const Pr = UI.hooks.premio, full = !!(Pr && Pr.premium());
+    const dobra = !!Pr && (full || Pr.resta('presente', 1) > 0);
+    const sig = k + ':' + tem + ':' + full + dobra + Ro.podeDobrar(S) + ':' + JSON.stringify(ps);
+    pintaBencao();
     if (pintaRotina.sig === sig) return;
     pintaRotina.sig = sig;
     $('#rotina-serie').innerHTML = [1, 2, 3, 4, 5, 6, 7].map((d) => {
       const c = d < k || (d === k && !tem) ? 'ja' : d === k ? 'hoje' : '';
       return '<li class="' + c + (d === 7 ? ' grande' : '') + '"><span>Dia ' + d + '</span><b>+' + Ro.valorPresente(S, d) + '</b></li>';
     }).join('');
-    const pg = $('#rotina-pegar');
+    const pg = $('#rotina-pegar'), v = Ro.valorPresente(S, k), db = $('#rotina-dobro'), resta = Ro.podeDobrar(S);
     pg.disabled = !tem;
-    pg.textContent = tem ? 'Receber +' + Ro.valorPresente(S, k) + ' de Poder' : 'Presente de hoje recebido';
+    pg.textContent = tem ? 'Receber +' + (full ? v * 2 : v) + ' de Poder' : 'Presente de hoje recebido';
+    // 0.55: o presente em dobro, por anúncio (na versão completa já vem dobrado)
+    db.hidden = !dobra || (full ? tem || !resta : !tem && !resta);
+    db.textContent = full ? 'Dobrar o presente de hoje: +' + v : tem ? 'Ver um anúncio e receber +' + v * 2 : 'Ver um anúncio e ganhar mais +' + v;
     $('#rotina-pedidos').innerHTML = ps.map((p) => '<li class="' + (p.feito ? 'feito' : p.pronto ? 'pronto' : '') + '">' +
       '<div class="rotina-txt"><b>' + esc(p.txt) + '</b><span class="rotina-bar"><i style="width:' + (p.v / p.n * 100).toFixed(0) + '%"></i></span><small>' + p.v + ' de ' + p.n + '</small></div>' +
       (p.feito ? '<span class="rotina-ok">Feito</span>' : '<button type="button" class="btn btn-small' + (p.pronto ? ' btn-gold' : '') + '" data-ped="' + p.id + '"' + (p.pronto ? '' : ' disabled') + '>+' + p.premio + '</button>') + '</li>').join('');
-    $('#rotina-nota').textContent = S.rotina && S.rotina.bonus ? 'Os três pedidos de hoje foram cumpridos. Novos pedidos amanhã.' : 'Cumpra os três e ganhe um bônus. Novos pedidos amanhã.';
+    $('#rotina-nota').textContent = S.rotina && S.rotina.bonus ? 'Os pedidos de hoje foram cumpridos. Novos pedidos amanhã.' : 'Cumpra ' + (ps.length > 3 ? 'os quatro' : 'os três') + ' e ganhe um bônus. Novos pedidos amanhã.';
   }
+  // 0.55: a Bênção (Poder em dobro por 10 minutos) na janela do dia e o relógio dela no painel de Deus
+  const relogio = (s) => Math.floor(Math.ceil(s) / 60) + ':' + pad(Math.ceil(s) % 60);
+  function pintaBencao() {
+    const Ro = G.Rotina, Pr = UI.hooks.premio, box = $('#rotina-bencao');
+    if (!Ro || !S) return;
+    const seg = Ro.bencaoResta(S), on = seg > 0;
+    const li = $('#deus-bencao');
+    li.hidden = !(on || (Pr && !S.base));
+    setText(li.querySelector('span'), on ? 'Hora da fé: Poder em dobro, ' + relogio(seg) : 'Hora da fé: Poder em dobro por 10 min');
+    li.classList.toggle('on', on);
+    if (!box || $('#modal-rotina').hidden) return;
+    box.hidden = !Pr && !on;
+    if (box.hidden) return;
+    const n = Pr ? Pr.resta('bencao', Ro.BENCAO_DIA) : 0, bt = $('#bencao-pegar');
+    box.classList.toggle('on', on);
+    setText($('#bencao-txt'), on ? 'Faltam ' + relogio(seg) + '. Só conta com o mundo andando.' : 'O Poder que nasce da fé vem em dobro por 10 minutos, contados só com o mundo andando.');
+    bt.disabled = on || !(n > 0);
+    setText(bt, on ? 'Valendo' : !Pr ? '' : Pr.premium() ? 'Começar' : n > 0 ? 'Ver um anúncio e começar' : 'Volta amanhã');
+    setText($('#bencao-resta'), Pr && !Pr.premium() ? (n === 1 ? 'Resta 1 hoje.' : n ? 'Restam ' + n + ' hoje.' : 'As três de hoje já foram.') : '');
+  }
+  // a versão completa: o selo e os convites (título e janela do dia)
+  UI.completo = function (tem) {
+    const Pr = UI.hooks.premio;
+    document.body.classList.toggle('completo', tem);
+    document.querySelectorAll('.link-completo').forEach((a) => {
+      a.hidden = !Pr;
+      if (!Pr) return;
+      a.textContent = tem ? 'Versão completa' : a.dataset.txt;
+      if (tem) a.removeAttribute('href'); else a.href = Pr.lojaCompleto();
+    });
+    if (S) { pintaRotina.sig = ''; paintRotina(); }
+  };
   UI.rotina = function () {
     const Ro = G.Rotina;
     if (!Ro || !S) return;
+    $('#modal-rotina').hidden = false;
     pintaRotina.sig = '';
     pintaRotina();
+    const Pr = UI.hooks.premio, full = () => !!(Pr && Pr.premium());
     const repinta = () => { pintaRotina.sig = ''; pintaRotina(); paintRotina(); };
-    $('#rotina-pegar').onclick = () => { const n = Ro.pegaPresente(S); if (n) UI.toast('Presente do dia: +' + n + ' de Poder.', 'god'); repinta(); };
+    $('#rotina-pegar').onclick = () => { const n = Ro.pegaPresente(S, null, full() ? 2 : 1); if (n) { UI.toast('Presente do dia: +' + n + ' de Poder.', 'god'); UI.hooks.guarda(); } repinta(); };
+    // o mundo pode ter sido trocado enquanto o anúncio passava: o prêmio vai para o mundo que pediu
+    const pede = (o, da) => { const M = S; Pr.assistir(o).then((ok) => { if (ok && M === S) { da(); UI.hooks.guarda(); } if (S) repinta(); }); };
+    $('#rotina-dobro').onclick = () => pede({ id: 'presente', limite: 1, titulo: 'Presente em dobro', premio: 'O presente de hoje vem em dobro', botao: 'Receber em dobro' }, () => {
+      const n = Ro.temPresente(S) ? Ro.pegaPresente(S, null, 2) : Ro.dobraPresente(S);
+      if (n) UI.toast('Presente em dobro: +' + n + ' de Poder.', 'god');
+    });
+    $('#bencao-pegar').onclick = () => pede({ id: 'bencao', limite: Ro.BENCAO_DIA, titulo: 'Hora da fé', premio: 'Poder em dobro por 10 minutos', botao: 'Começar a hora da fé' }, () => {
+      Ro.abencoa(S); UI.toast('A hora da fé começou: o Poder vem em dobro por 10 minutos.', 'god');
+    });
     $('#rotina-pedidos').onclick = (e) => { const b = e.target.closest('[data-ped]'); if (!b) return; const n = Ro.recolhe(S, b.dataset.ped); if (n) UI.toast('Pedido cumprido: +' + n + ' de Poder.', 'god'); repinta(); };
-    $('#modal-rotina').hidden = false;
   };
 
   UI.update = function (now, force) {

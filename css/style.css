@@ -993,6 +993,22 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
 .rotina-txt small { opacity: 0.7; }
 .rotina-bar { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .rotina-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f2b54a, #ffe08a); border-radius: 3px; }
+.rotina-dobro { margin-top: -4px; }
+/* 0.55: a Bênção, a versão completa e os links do rodapé */
+.rotina-bencao { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(242, 181, 74, 0.35); }
+.rotina-bencao[hidden] { display: none; }
+.rotina-bencao.on { background: rgba(242, 181, 74, 0.2); }
+.rotina-bencao small:empty { display: none; }
+.rotina-bencao .btn { flex: none; max-width: 46%; white-space: normal; }
+.deus-bencao { margin-top: 6px; }
+.deus-bencao svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.deus-bencao.on { box-shadow: inset 0 0 0 2px var(--gold); }
+.link-completo { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+body.completo .link-completo { text-decoration: none; font-weight: 800; }
+.title-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font: 700 13px 'Nunito', system-ui, sans-serif; color: #d6cfbd; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
+.title-links a { color: inherit; padding: 4px 0; text-underline-offset: 3px; }
+.title-links .link-completo { color: #ffd986; }
+.title-links span { padding: 4px 0; opacity: 0.8; }
 .rotina-ok { color: #8fd694; font-weight: 700; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .rotina-btn.tem { animation: none; } }
 
@@ -1055,6 +1071,8 @@ body.tema-claro .chip.dom b { filter: brightness(0.62) saturate(1.4); }   /* as 
 body.tema-claro .voz-aviso { color: #8a4f06; }
 body.tema-claro .rotina-serie li, body.tema-claro .rotina-pedidos li { background: rgba(214, 170, 100, 0.12); border-color: rgba(214, 170, 100, 0.28); }
 body.tema-claro .rotina-serie li.hoje { background: #ffe9b8; }
+body.tema-claro .rotina-bencao { background: #fff3d6; }
+body.tema-claro .rotina-bencao.on { background: #ffe9b8; }
 body.tema-claro .rotina-bar { background: rgba(180, 130, 60, 0.18); }
 body.tema-claro .rotina-ok, body.tema-claro .rotina-serie li.ja b::after { color: #3c8a3f; }
 body.tema-claro .rotina-n { box-shadow: 0 0 0 2px #fff8ec; }
@@ -1084,3 +1102,15 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
 /* 0.54: a frase do título virou uma pergunta: serifada, itálica, sem caixa alta */
 #scr-title .logo-sub.pergunta { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 600; text-transform: none; letter-spacing: 0.01em; font-size: clamp(17px, 1.6vw, 21px); color: #fbeccb; }
 @media (max-width: 760px) { #scr-title .logo-sub.pergunta { font-size: 16px; letter-spacing: 0; } }
+/* 0.55: celular deitado: a logo ao lado do menu, e a tela rola se ainda faltar altura */
+@media (max-height: 520px) and (min-aspect-ratio: 11/10) {
+  #scr-title { align-items: safe center; overflow-y: auto; padding-block: calc(var(--top) + 6px) calc(var(--bot) + 6px); }
+  #scr-title .title-card { max-width: min(760px, 100%); width: 100%; margin-left: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); align-items: center; gap: 6px 18px; }
+  #scr-title .title-actions { grid-column: 2; grid-row: 1 / span 2; padding: 12px; gap: 7px; }
+  #scr-title .title-lede, #scr-title .title-foot { display: none; }
+  #scr-title .wordmark .logo-img { width: min(100%, 300px); }
+  #scr-title .logo-sub { font-size: 11px; white-space: normal; text-align: center; }
+  #scr-title .title-actions .btn { min-height: 40px; font-size: 14px; }
+  #scr-title .title-actions .btn-small { min-height: 36px; font-size: 13px; }
+  #scr-title .som-titulo { top: auto; bottom: calc(var(--bot) + 8px); left: 12px; right: auto; }
+}

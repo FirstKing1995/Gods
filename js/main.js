@@ -18,6 +18,32 @@
   let follow = null;                                     // quem a câmera segue (veja setFollow)
   const rng = new G.RNG((Date.now() ^ 0x5bd1e995) >>> 0);
 
+  // 0.55: anúncio com prêmio e versão completa (js/recompensa.js, cópia do módulo comum do Brasa). Sem ele, o jogo segue igual.
+  const Premio = globalThis.Recompensa || null;
+  // o anúncio cobre a tela: o mundo para (o laço olha anuncio) e o som cala; depois tudo volta como estava
+  let anuncio = false;
+  function cobre(sim) {
+    anuncio = sim; acc = 0; lastT = 0;
+    if (G.Audio) G.Audio.cobre(sim);
+  }
+  function ligaPremio() {
+    if (!Premio) return;
+    const muda = (tem) => { G.Rotina.completo = !!tem; UI.completo(!!tem); };
+    Premio.iniciar({ jogo: 'gods', nome: 'Gods', completo: 'gods-completo', preco: 'R$ 9,99', pausar: cobre });
+    Premio.aoMudar(muda); muda(Premio.premium());
+  }
+  // 0.55: o servidor tem versão mais nova? A tela de título se recarrega sozinha (uma vez por versão), sem tocar em mundo aberto
+  function confereVersao() {
+    if (!/^https?:$/.test(location.protocol)) return;
+    if (/[?&]atualizar=/.test(location.search)) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]atualizar=[^&]*/, '').replace(/^&/, '?') + location.hash);
+    fetch('versao.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).then(({ v }) => {
+      if (!v || v === C.VERSION || mode !== 'title') return;
+      if (sessionStorage.getItem('gods.atualizou') === v) return;
+      sessionStorage.setItem('gods.atualizou', v);
+      location.replace(location.pathname + '?atualizar=' + v + (location.search ? '&' + location.search.slice(1) : '') + location.hash);
+    }).catch(() => {});
+  }
+
   function setMode(m) {
     mode = m;
     document.body.dataset.mode = m;
@@ -1188,7 +1214,7 @@
     // quem digita num campo (ou escolhe numa lista) não aperta atalho; nem quem usa um atalho do navegador (Ctrl+R...)
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (mode !== 'game') return;
+    if (mode !== 'game' || anuncio) return;
     if (G.Olhos && S && G.Olhos.tecla(S, e)) return;   // 0.51: no corpo de alguém, as teclas andam e agem
     const k = e.key.toLowerCase();
     // posicionando uma obra: as setas levam o fantasma um tile (WASD segue mexendo o mapa) e Enter confirma
@@ -1264,8 +1290,9 @@
     } else if (mode === 'site') {
       if (siteWorld) R.draw(null, 1, now, siteWorld);
     } else if (S) {
-      if (mode === 'game' && speed > 0 && !holdSim && now >= R.pausaAte) {   // 0.42: a pausa do golpe congela o mundo um instante
+      if (mode === 'game' && speed > 0 && !holdSim && !anuncio && now >= R.pausaAte) {   // 0.42: a pausa do golpe congela o mundo um instante
         acc += dt * (C.DAY_MIN / C.REAL_SEC_PER_DAY) * C.SPEEDS[speed];
+        if (G.Rotina.gastaBencao(S, dt)) UI.toast('A hora da fé acabou: o Poder volta ao ritmo de sempre.', '');   // 0.55
         // 0.14: a simulação tem um tanto de tempo por quadro (como nos jogos de cidade): se a aldeia é grande demais para a
         // velocidade pedida, o mundo anda o que dá e a tela segue fluida, em vez de travar tentando alcançar
         const t0 = performance.now();
@@ -1339,6 +1366,8 @@
       getSpeed: () => speed,
       placing: () => (placing && !placing.custom ? placing.type : null),   // a obra nova que está sendo posicionada (acende o botão dela)
       save: () => { save(true); },
+      guarda: () => save(false),   // 0.55: depois de um prêmio, sem esperar o minuto
+      premio: Premio,
       toTitle: () => { save(true); S = null; showTitle(); },
       // 0.28: as tribos (criar, olhar por outra, sonho de irmandade e boato de discórdia)
       tribo: (acao, i, j) => {
@@ -1385,6 +1414,7 @@
         UI.birth(baby, () => { setSpeed(before || 1); save(); });
       },
     });
+    ligaPremio(); confereVersao();
     window.addEventListener('resize', () => { R.resize(); positionHint(); if (mode === 'site' && siteWorld) R.cam.zoom = Math.max(0.08, R.fitZoom(siteWorld)); });
     const c = $('#view');
     c.addEventListener('pointerdown', onDown);

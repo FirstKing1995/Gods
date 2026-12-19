@@ -59,7 +59,9 @@
     if (!g || !(n > 0)) return;
     // 0.26: o Poder guardado não passa do teto do nível (quem já tinha mais, de um save antigo, fica com o que tem);
     // a glória conta tudo, porque é a fé que o povo deu
-    g.poder = Math.max(g.poder, Math.min(God.teto(S), g.poder + n));
+    // 0.55: com a Bênção acesa, o Poder que entra vem em dobro (a glória não: ela é a fé que o povo deu de verdade)
+    const x = G.Rotina && G.Rotina.abencoado(S) ? 2 : 1;
+    g.poder = Math.max(g.poder, Math.min(God.teto(S), g.poder + n * x));
     g.glory = (g.glory || 0) + n;
   };
   God.teto = (S) => C.PODER_TETO[Math.max(1, Math.min(C.PODER_TETO.length - 1, (S.god && S.god.lv) || 1))];

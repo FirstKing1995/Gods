@@ -1,4 +1,14 @@
-# Gods · Etapa 22 (Outros jogadores) · versão 0.22
+# Gods · versão 0.55
+
+## O que mudou na 0.55: prêmio por anúncio e versão completa
+
+- **Presente em dobro.** Na janela do dia, dá para ver um anúncio e receber o presente em dobro (uma vez por dia). Quem já recebeu o simples ainda pode dobrar no mesmo dia.
+- **Hora da fé.** Um anúncio faz o Poder que entra vir em dobro por 10 minutos, até 3 vezes por dia. O relógio só anda com o mundo andando, fica guardado no save e não vale para o tempo com o jogo fechado. A glória (que sobe o nível) não dobra. No código o nome é `bencao`; na tela não, porque já existe o milagre Bênção.
+- **Versão completa** (`gods-completo`, R$ 9,99): sem anúncio, presente sempre em dobro, hora da fé na hora e sem limite, e um quarto pedido por dia.
+- O anúncio nunca abre sozinho. Enquanto ele passa, o mundo para e o som cala. O módulo é o `js/recompensa.js`, cópia do comum do Brasa; sem ele, o jogo segue igual.
+- **Versão nos arquivos.** Rodar `node tools/versao.mjs X.Y.Z` antes de publicar: carimba `?v=`, o `VERSION`, o `versao.json` e refaz o `creditos.html`. A tela de título se recarrega sozinha quando há versão nova.
+- **Cabeçalhos de segurança** (`_headers`), manifesto e ícones para instalar no celular, imagem de compartilhar (`tools/capa.py`), links de privacidade, termos e créditos, e a tela de título arrumada no celular deitado.
+- **Saves:** nada mudou no formato. Mundo da 0.52 em diante abre igual.
 
 ## O que mudou na 0.54: a abertura e o seu dia com o povo
 

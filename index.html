@@ -3,12 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Gods</title>
-<meta name="description" content="Um casal. Um lugar. Todas as eras. Simulador de sobrevivência em pixel art em que você é Deus.">
+<title>Gods: você é Deus de um povo inteiro</title>
+<meta name="description" content="Um casal, um lugar e todas as eras. Cuide de um povo, da fogueira às cidades, num simulador em que você é Deus. Grátis, direto no navegador.">
 <meta name="theme-color" content="#181425">
-<link rel="stylesheet" href="css/fonts.css">
-<link rel="stylesheet" href="css/digits.css">
-<link rel="stylesheet" href="css/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Brasa Jogos">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://gods.obrasa.com.br/">
+<meta property="og:title" content="Gods: que tipo de Deus você é?">
+<meta property="og:description" content="Cuide de um povo inteiro, da primeira fogueira às cidades. Grátis, direto no navegador.">
+<meta property="og:image" content="https://gods.obrasa.com.br/arte/capa.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://gods.obrasa.com.br/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="arte/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" href="arte/icone-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gods">
+<link rel="stylesheet" href="css/fonts.css?v=0.55.0">
+<link rel="stylesheet" href="css/digits.css?v=0.55.0">
+<link rel="stylesheet" href="css/style.css?v=0.55.0">
 </head>
 <body data-mode="title" class="tema-claro">
 <!--BODY-->
@@ -22,7 +40,7 @@
   <button id="btn-som-titulo" class="som-titulo" type="button" aria-pressed="false" title="Som (tecla N)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="alto" d="M4 9h4l5-4v14l-5-4H4z"/><path class="ondas" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="mudo" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg><span>Som</span></button>
   <div class="title-card">
     <div class="logo">
-      <h1 class="wordmark"><img class="logo-img" src="arte/logo.webp" alt="Gods" width="889" height="408" onerror="this.remove()"><span>Gods</span></h1>
+      <h1 class="wordmark"><img class="logo-img" src="arte/logo.webp" alt="Gods" width="889" height="408"><span>Gods</span></h1>
       <p class="logo-sub pergunta"><i></i>Que tipo de Deus você é?<i></i></p>
     </div>
     <div class="title-actions">
@@ -44,6 +62,7 @@
       </div>
     </div>
     <p class="title-foot">Você é Deus. Eles vão precisar de você.</p>
+    <nav class="title-links" aria-label="Sobre o jogo"><a class="link-completo" data-txt="Versão completa" target="_blank" rel="noopener" hidden></a><a href="https://obrasa.com.br/privacidade" target="_blank" rel="noopener">Privacidade</a><a href="https://obrasa.com.br/termos" target="_blank" rel="noopener">Termos</a><a href="creditos.html" target="_blank" rel="noopener">Créditos</a><span id="versao"></span></nav>
   </div>
 </section>
 
@@ -184,10 +203,15 @@
     <p class="small muted">Volte em dias seguidos: o presente cresce até o sétimo dia.</p>
     <ol id="rotina-serie" class="rotina-serie"></ol>
     <button id="rotina-pegar" type="button" class="btn btn-gold rotina-pegar">Receber o presente</button>
+    <button id="rotina-dobro" type="button" class="btn rotina-pegar rotina-dobro" hidden></button>
+    <div id="rotina-bencao" class="rotina-bencao" hidden>
+      <div class="rotina-txt"><b>Hora da fé</b><small id="bencao-txt"></small><small id="bencao-resta"></small></div>
+      <button id="bencao-pegar" type="button" class="btn btn-small btn-gold"></button>
+    </div>
     <h3>Pedidos do dia</h3>
     <ul id="rotina-pedidos" class="rotina-pedidos"></ul>
     <p id="rotina-nota" class="small muted">Cumpra os três e ganhe um bônus. Novos pedidos amanhã.</p>
-    <div class="modal-actions"><span></span><button id="rotina-fechar" type="button" class="btn">Fechar</button></div>
+    <div class="modal-actions"><span class="small"><a class="link-completo" data-txt="Versão completa: sem anúncios" target="_blank" rel="noopener" hidden></a></span><button id="rotina-fechar" type="button" class="btn">Fechar</button></div>
   </div>
 </div>
 
@@ -406,6 +430,7 @@
       <div class="bar poder" title="O Poder nasce da fé do povo"><i id="poder-bar"></i></div>
       <div class="align" title="Como o povo vê você"><span class="small muted">Temido</span><div class="align-track"><i id="align-mark"></i></div><span class="small muted">Bondoso</span></div>
       <button id="btn-deus" class="btn btn-small deus-more" type="button" title="Níveis, dons, escolhidos e grandes atos"><img class="ico" alt=""><span id="deus-next" class="deus-next">Níveis e dons</span><span class="badge" id="badge-dom" hidden>!</span></button>
+      <button id="deus-bencao" class="btn btn-small deus-more deus-bencao" type="button" title="O Poder que nasce da fé vem em dobro por um tempo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.6"/></svg><span></span></button>
       <div id="miracles" class="miracles"></div>
       <ol id="prayers" class="prayers"></ol>
     </aside>
@@ -466,57 +491,58 @@
   </div>
 </section>
 <!--/BODY-->
-<script src="js/core.js"></script>
-<script src="js/config.js"></script>
-<script src="js/world.js"></script>
-<script src="js/sim.js"></script>
-<script src="js/family.js"></script>
-<script src="js/life.js"></script>
-<script src="js/tech.js"></script>
-<script src="js/invencoes.js"></script>
-<script src="js/obras.js"></script>
-<script src="js/urbe.js"></script>
-<script src="js/fauna.js"></script>
-<script src="js/bichos.js"></script>
-<script src="js/campo.js"></script>
-<script src="js/ai.js"></script>
-<script src="js/god.js"></script>
-<script src="js/deus.js"></script>
-<script src="js/narrator.js"></script>
-<script src="js/povos.js"></script>
-<script src="js/minas.js"></script>
-<script src="js/memoria.js"></script>
-<script src="js/sociedade.js"></script>
-<script src="js/gente.js"></script>
-<script src="js/cidade.js"></script>
-<script src="js/regioes.js"></script>
-<script src="js/mar.js"></script>
-<script src="js/eras.js"></script>
-<script src="js/avatar.js"></script>
-<script src="js/visita.js"></script>
-<script src="js/tribos.js"></script>
-<script src="js/rpg.js"></script>
-<script src="js/guilda.js"></script>
-<script src="js/monstros.js"></script>
-<script src="js/magia.js"></script>
-<script src="js/isekai.js"></script>
-<script src="js/efeitos.js"></script>
-<script src="js/arte-ia.js"></script>
-<script src="js/save.js"></script>
-<script src="js/offline.js"></script>
-<script src="js/rotina.js"></script>
-<script src="js/seculos.js"></script>
-<script src="js/olhos.js"></script>
-<script src="js/net.js"></script>
-<script src="js/voz.js"></script>
-<script src="js/ia.js"></script>
-<script src="js/pacote.js"></script>
-<script src="js/art.js"></script>
-<script src="js/render.js"></script>
-<script src="js/clima.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/abertura.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/main.js"></script>
+<script src="js/recompensa.js?v=0.55.0"></script>
+<script src="js/core.js?v=0.55.0"></script>
+<script src="js/config.js?v=0.55.0"></script>
+<script src="js/world.js?v=0.55.0"></script>
+<script src="js/sim.js?v=0.55.0"></script>
+<script src="js/family.js?v=0.55.0"></script>
+<script src="js/life.js?v=0.55.0"></script>
+<script src="js/tech.js?v=0.55.0"></script>
+<script src="js/invencoes.js?v=0.55.0"></script>
+<script src="js/obras.js?v=0.55.0"></script>
+<script src="js/urbe.js?v=0.55.0"></script>
+<script src="js/fauna.js?v=0.55.0"></script>
+<script src="js/bichos.js?v=0.55.0"></script>
+<script src="js/campo.js?v=0.55.0"></script>
+<script src="js/ai.js?v=0.55.0"></script>
+<script src="js/god.js?v=0.55.0"></script>
+<script src="js/deus.js?v=0.55.0"></script>
+<script src="js/narrator.js?v=0.55.0"></script>
+<script src="js/povos.js?v=0.55.0"></script>
+<script src="js/minas.js?v=0.55.0"></script>
+<script src="js/memoria.js?v=0.55.0"></script>
+<script src="js/sociedade.js?v=0.55.0"></script>
+<script src="js/gente.js?v=0.55.0"></script>
+<script src="js/cidade.js?v=0.55.0"></script>
+<script src="js/regioes.js?v=0.55.0"></script>
+<script src="js/mar.js?v=0.55.0"></script>
+<script src="js/eras.js?v=0.55.0"></script>
+<script src="js/avatar.js?v=0.55.0"></script>
+<script src="js/visita.js?v=0.55.0"></script>
+<script src="js/tribos.js?v=0.55.0"></script>
+<script src="js/rpg.js?v=0.55.0"></script>
+<script src="js/guilda.js?v=0.55.0"></script>
+<script src="js/monstros.js?v=0.55.0"></script>
+<script src="js/magia.js?v=0.55.0"></script>
+<script src="js/isekai.js?v=0.55.0"></script>
+<script src="js/efeitos.js?v=0.55.0"></script>
+<script src="js/arte-ia.js?v=0.55.0"></script>
+<script src="js/save.js?v=0.55.0"></script>
+<script src="js/offline.js?v=0.55.0"></script>
+<script src="js/rotina.js?v=0.55.0"></script>
+<script src="js/seculos.js?v=0.55.0"></script>
+<script src="js/olhos.js?v=0.55.0"></script>
+<script src="js/net.js?v=0.55.0"></script>
+<script src="js/voz.js?v=0.55.0"></script>
+<script src="js/ia.js?v=0.55.0"></script>
+<script src="js/pacote.js?v=0.55.0"></script>
+<script src="js/art.js?v=0.55.0"></script>
+<script src="js/render.js?v=0.55.0"></script>
+<script src="js/clima.js?v=0.55.0"></script>
+<script src="js/audio.js?v=0.55.0"></script>
+<script src="js/abertura.js?v=0.55.0"></script>
+<script src="js/ui.js?v=0.55.0"></script>
+<script src="js/main.js?v=0.55.0"></script>
 </body>
 </html>

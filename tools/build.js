@@ -5,7 +5,7 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const html = read('index.html');
-const body = html.split('<!--BODY-->')[1].split('<!--/BODY-->')[0].trim();
+const body = html.split('<!--BODY-->')[1].split('<!--/BODY-->')[0].trim().replace('href="creditos.html"', 'href="https://gods.obrasa.com.br/creditos.html"');
 const css = read('css/fonts.css') + '\n' + read('css/digits.css') + '\n' + read('css/style.css');
 const order = ['core', 'config', 'world', 'sim', 'family', 'life', 'tech', 'invencoes', 'obras', 'urbe', 'fauna', 'bichos', 'campo', 'ai', 'god', 'deus', 'narrator', 'povos', 'minas', 'memoria', 'sociedade', 'gente', 'cidade', 'regioes', 'mar', 'eras', 'avatar', 'olhos', 'visita', 'tribos', 'rpg', 'guilda', 'monstros', 'magia', 'isekai', 'efeitos', 'arte-ia', 'save', 'offline', 'rotina', 'seculos', 'net', 'voz', 'ia', 'pacote', 'art', 'render', 'clima', 'audio', 'abertura', 'ui', 'main'];
 const js = order.map((f) => '/* ---- js/' + f + '.js ---- */\n' + read('js/' + f + '.js')).join('\n');
