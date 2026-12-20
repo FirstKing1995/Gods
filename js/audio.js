@@ -20,13 +20,20 @@
 
   function savePref() { try { globalThis.localStorage.setItem(KEY, JSON.stringify(pref)); } catch (e) { /* sem acesso */ } }
   A.ok = () => !!ctx && ctx.state === 'running';
+  // 0.55: um anúncio cobre a tela: o som cala sem mexer na preferência guardada
+  let coberto = false;
+  A.cobre = function (sim) {
+    coberto = !!sim; hidden = document.hidden || coberto;
+    if (!ctx) return;
+    if (hidden) ctx.suspend().catch(() => {}); else if (pref.on) ctx.resume().catch(() => {});
+  };
 
   // ---------- montagem (no primeiro gesto) ----------
   A.init = function () {
     const go = () => { A.unlock(); };
     for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, go, { passive: true });
     document.addEventListener('visibilitychange', () => {
-      hidden = document.hidden;
+      hidden = document.hidden || coberto;
       if (!ctx) return;
       if (hidden) ctx.suspend().catch(() => {}); else if (pref.on) ctx.resume().catch(() => {});
     });

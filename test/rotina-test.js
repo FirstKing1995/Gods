@@ -72,5 +72,48 @@ t(Ro.avisos(S, '2026-12-20') >= 1, 'o dia novo traz aviso de presente');
 const S2 = Save.deserialize(JSON.parse(JSON.stringify(Save.serialize(S))));
 t(S2 && S2.rotina && S2.rotina.serie === S.rotina.serie && S2.rotina.pedidos.length === 3, 'a rotina vai e volta no save');
 
+// ---------- 0.55: presente em dobro, Bênção e versão completa ----------
+const D8 = '2026-12-18', D9 = '2026-12-19';
+S.rotina.ultimoPresente = ''; S.god.poder = 0;
+const simples = Ro.pegaPresente(S, D8);
+t(Ro.podeDobrar(S, D8), 'quem recebeu o presente simples ainda pode dobrar');
+const mais = Ro.dobraPresente(S, D8);
+t(mais === simples && S.god.poder === simples * 2, 'dobrar dá o mesmo tanto outra vez', simples + ' / ' + mais);
+t(Ro.dobraPresente(S, D8) === 0 && !Ro.podeDobrar(S, D8), 'dobra uma vez só por dia');
+S.rotina.ultimoPresente = ''; S.rotina.serie = 0; S.god.poder = 0;
+t(Ro.pegaPresente(S, D9, 2) === Ro.valorPresente(S, 1) * 2 && !Ro.podeDobrar(S, D9), 'receber já em dobro não deixa dobrar de novo');
+// a Bênção: dobra o Poder que entra, não a glória; pausa com o tempo fora; acaba sozinha
+S.god.poder = 0; const gl0 = S.god.glory;
+God.gain(S, 10);
+t(S.god.poder === 10, 'sem Bênção, o Poder entra como sempre', S.god.poder);
+t(Ro.bencaoResta(S) === 0 && Ro.abencoa(S) === 600 && Ro.abencoado(S), 'a Bênção dura 600 segundos');
+God.gain(S, 10);
+t(S.god.poder === 30 && S.god.glory === gl0 + 20, 'com a Bênção, Poder em dobro e glória normal', S.god.poder + ' / ' + (S.god.glory - gl0));
+S.safe = true; God.gain(S, 10); S.safe = false;
+t(S.god.poder === 40, 'o tempo fora não é abençoado', S.god.poder);
+S.god.poder = God.teto(S) - 1; God.gain(S, 10);
+t(S.god.poder === God.teto(S), 'a Bênção respeita o teto do nível');
+t(God.gain({ base: S, god: S.god }, 1) === undefined && Ro.abencoado({ base: S }), 'a outra tribo, com o mesmo Deus, também é abençoada');
+t(!Ro.gastaBencao(S, 599) && Ro.bencaoResta(S) === 1, 'o relógio desce com o mundo andando');
+const S3 = Save.deserialize(JSON.parse(JSON.stringify(Save.serialize(S))));
+t(Ro.bencaoResta(S3) === 1 && S3.rotina.dobrado === D9, 'o que falta da Bênção vai e volta no save');
+t(Ro.gastaBencao(S, 5) && !Ro.abencoado(S) && !Ro.gastaBencao(S, 5), 'a Bênção acaba e avisa uma vez');
+// versão completa: um pedido a mais, sem trocar os três do dia
+S.rotina.dia = ''; const tres = Ro.pedidos(S, D9).map((p) => p.id);
+Ro.completo = true;
+const quatro = Ro.pedidos(S, D9).map((p) => p.id);
+t(quatro.length === 4 && quatro.slice(0, 3).join() === tres.join() && new Set(quatro).size === 4, 'a versão completa soma o quarto pedido', quatro.join());
+S.rotina.dia = '';
+t(Ro.pedidos(S, D9).length === 4, 'no dia novo a versão completa já abre com quatro');
+Ro.completo = false;
+t(Ro.pedidos(S, D9).length === 4, 'sem a versão completa, o dia que já começou fica como estava');
+// save da 0.54 (sem os campos novos) abre e segue valendo
+const velho = JSON.parse(JSON.stringify(Save.serialize(S))); velho.rotina = { dia: D8, ultimoPresente: D8, serie: 3, pedidos: [{ id: 'oracao', base: 0, feito: true }, { id: 'milagre', base: 0, feito: false }, { id: 'dias', base: 0, feito: false }], bonus: false };
+const S4 = Save.deserialize(velho);
+const ped4 = Ro.pedidos(S4, D8);   // antes de o dia virar
+t(ped4.length === 3 && ped4[0].feito && !Ro.abencoado(S4) && Ro.diaDaSerie(S4, D9) === 4, 'o save de antes da 0.55 abre com a série e os pedidos no lugar');
+velho.rotina = null;
+t(Ro.pedidos(Save.deserialize(velho), D9).length === 3, 'o save sem rotina também abre');
+
 console.log('\n' + ok + ' ok, ' + falhas + ' falhas');
 process.exit(falhas ? 1 : 0);

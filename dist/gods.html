@@ -1085,6 +1085,22 @@ body.olhos-fp #fx, body.olhos-fp #tilt-a, body.olhos-fp #tilt-b { display: none;
 .rotina-txt small { opacity: 0.7; }
 .rotina-bar { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .rotina-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f2b54a, #ffe08a); border-radius: 3px; }
+.rotina-dobro { margin-top: -4px; }
+/* 0.55: a Bênção, a versão completa e os links do rodapé */
+.rotina-bencao { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(242, 181, 74, 0.35); }
+.rotina-bencao[hidden] { display: none; }
+.rotina-bencao.on { background: rgba(242, 181, 74, 0.2); }
+.rotina-bencao small:empty { display: none; }
+.rotina-bencao .btn { flex: none; max-width: 46%; white-space: normal; }
+.deus-bencao { margin-top: 6px; }
+.deus-bencao svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.deus-bencao.on { box-shadow: inset 0 0 0 2px var(--gold); }
+.link-completo { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+body.completo .link-completo { text-decoration: none; font-weight: 800; }
+.title-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font: 700 13px 'Nunito', system-ui, sans-serif; color: #d6cfbd; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
+.title-links a { color: inherit; padding: 4px 0; text-underline-offset: 3px; }
+.title-links .link-completo { color: #ffd986; }
+.title-links span { padding: 4px 0; opacity: 0.8; }
 .rotina-ok { color: #8fd694; font-weight: 700; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .rotina-btn.tem { animation: none; } }
 
@@ -1147,6 +1163,8 @@ body.tema-claro .chip.dom b { filter: brightness(0.62) saturate(1.4); }   /* as 
 body.tema-claro .voz-aviso { color: #8a4f06; }
 body.tema-claro .rotina-serie li, body.tema-claro .rotina-pedidos li { background: rgba(214, 170, 100, 0.12); border-color: rgba(214, 170, 100, 0.28); }
 body.tema-claro .rotina-serie li.hoje { background: #ffe9b8; }
+body.tema-claro .rotina-bencao { background: #fff3d6; }
+body.tema-claro .rotina-bencao.on { background: #ffe9b8; }
 body.tema-claro .rotina-bar { background: rgba(180, 130, 60, 0.18); }
 body.tema-claro .rotina-ok, body.tema-claro .rotina-serie li.ja b::after { color: #3c8a3f; }
 body.tema-claro .rotina-n { box-shadow: 0 0 0 2px #fff8ec; }
@@ -1176,6 +1194,18 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
 /* 0.54: a frase do título virou uma pergunta: serifada, itálica, sem caixa alta */
 #scr-title .logo-sub.pergunta { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 600; text-transform: none; letter-spacing: 0.01em; font-size: clamp(17px, 1.6vw, 21px); color: #fbeccb; }
 @media (max-width: 760px) { #scr-title .logo-sub.pergunta { font-size: 16px; letter-spacing: 0; } }
+/* 0.55: celular deitado: a logo ao lado do menu, e a tela rola se ainda faltar altura */
+@media (max-height: 520px) and (min-aspect-ratio: 11/10) {
+  #scr-title { align-items: safe center; overflow-y: auto; padding-block: calc(var(--top) + 6px) calc(var(--bot) + 6px); }
+  #scr-title .title-card { max-width: min(760px, 100%); width: 100%; margin-left: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); align-items: center; gap: 6px 18px; }
+  #scr-title .title-actions { grid-column: 2; grid-row: 1 / span 2; padding: 12px; gap: 7px; }
+  #scr-title .title-lede, #scr-title .title-foot { display: none; }
+  #scr-title .wordmark .logo-img { width: min(100%, 300px); }
+  #scr-title .logo-sub { font-size: 11px; white-space: normal; text-align: center; }
+  #scr-title .title-actions .btn { min-height: 40px; font-size: 14px; }
+  #scr-title .title-actions .btn-small { min-height: 36px; font-size: 13px; }
+  #scr-title .som-titulo { top: auto; bottom: calc(var(--bot) + 8px); left: 12px; right: auto; }
+}
 
 </style>
 </head>
@@ -1190,7 +1220,7 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
   <button id="btn-som-titulo" class="som-titulo" type="button" aria-pressed="false" title="Som (tecla N)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="alto" d="M4 9h4l5-4v14l-5-4H4z"/><path class="ondas" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="mudo" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg><span>Som</span></button>
   <div class="title-card">
     <div class="logo">
-      <h1 class="wordmark"><img class="logo-img" src="arte/logo.webp" alt="Gods" width="889" height="408" onerror="this.remove()"><span>Gods</span></h1>
+      <h1 class="wordmark"><img class="logo-img" src="arte/logo.webp" alt="Gods" width="889" height="408"><span>Gods</span></h1>
       <p class="logo-sub pergunta"><i></i>Que tipo de Deus você é?<i></i></p>
     </div>
     <div class="title-actions">
@@ -1212,6 +1242,7 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
       </div>
     </div>
     <p class="title-foot">Você é Deus. Eles vão precisar de você.</p>
+    <nav class="title-links" aria-label="Sobre o jogo"><a class="link-completo" data-txt="Versão completa" target="_blank" rel="noopener" hidden></a><a href="https://obrasa.com.br/privacidade" target="_blank" rel="noopener">Privacidade</a><a href="https://obrasa.com.br/termos" target="_blank" rel="noopener">Termos</a><a href="https://gods.obrasa.com.br/creditos.html" target="_blank" rel="noopener">Créditos</a><span id="versao"></span></nav>
   </div>
 </section>
 
@@ -1352,10 +1383,15 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
     <p class="small muted">Volte em dias seguidos: o presente cresce até o sétimo dia.</p>
     <ol id="rotina-serie" class="rotina-serie"></ol>
     <button id="rotina-pegar" type="button" class="btn btn-gold rotina-pegar">Receber o presente</button>
+    <button id="rotina-dobro" type="button" class="btn rotina-pegar rotina-dobro" hidden></button>
+    <div id="rotina-bencao" class="rotina-bencao" hidden>
+      <div class="rotina-txt"><b>Hora da fé</b><small id="bencao-txt"></small><small id="bencao-resta"></small></div>
+      <button id="bencao-pegar" type="button" class="btn btn-small btn-gold"></button>
+    </div>
     <h3>Pedidos do dia</h3>
     <ul id="rotina-pedidos" class="rotina-pedidos"></ul>
     <p id="rotina-nota" class="small muted">Cumpra os três e ganhe um bônus. Novos pedidos amanhã.</p>
-    <div class="modal-actions"><span></span><button id="rotina-fechar" type="button" class="btn">Fechar</button></div>
+    <div class="modal-actions"><span class="small"><a class="link-completo" data-txt="Versão completa: sem anúncios" target="_blank" rel="noopener" hidden></a></span><button id="rotina-fechar" type="button" class="btn">Fechar</button></div>
   </div>
 </div>
 
@@ -1574,6 +1610,7 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
       <div class="bar poder" title="O Poder nasce da fé do povo"><i id="poder-bar"></i></div>
       <div class="align" title="Como o povo vê você"><span class="small muted">Temido</span><div class="align-track"><i id="align-mark"></i></div><span class="small muted">Bondoso</span></div>
       <button id="btn-deus" class="btn btn-small deus-more" type="button" title="Níveis, dons, escolhidos e grandes atos"><img class="ico" alt=""><span id="deus-next" class="deus-next">Níveis e dons</span><span class="badge" id="badge-dom" hidden>!</span></button>
+      <button id="deus-bencao" class="btn btn-small deus-more deus-bencao" type="button" title="O Poder que nasce da fé vem em dobro por um tempo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.6"/></svg><span></span></button>
       <div id="miracles" class="miracles"></div>
       <ol id="prayers" class="prayers"></ol>
     </aside>
@@ -1763,7 +1800,7 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
 (function (G) {
   'use strict';
   G.CFG = {
-    VERSION: '0.54.3',
+    VERSION: '0.55.0',
     VOZ_FE: 3,           // 0.24: fé que a primeira conversa do dia com Deus dá a cada pessoa
     // 0.14: com mais de CHRON_GRANDE vivos, nascimento não pausa o jogo nem vai um a um para a Crônica (fica o resumo do ano)
     CHRON_GRANDE: 40,
@@ -12139,7 +12176,9 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
     if (!g || !(n > 0)) return;
     // 0.26: o Poder guardado não passa do teto do nível (quem já tinha mais, de um save antigo, fica com o que tem);
     // a glória conta tudo, porque é a fé que o povo deu
-    g.poder = Math.max(g.poder, Math.min(God.teto(S), g.poder + n));
+    // 0.55: com a Bênção acesa, o Poder que entra vem em dobro (a glória não: ela é a fé que o povo deu de verdade)
+    const x = G.Rotina && G.Rotina.abencoado(S) ? 2 : 1;
+    g.poder = Math.max(g.poder, Math.min(God.teto(S), g.poder + n * x));
     g.glory = (g.glory || 0) + n;
   };
   God.teto = (S) => C.PODER_TETO[Math.max(1, Math.min(C.PODER_TETO.length - 1, (S.god && S.god.lv) || 1))];
@@ -22980,6 +23019,10 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
     nascer: { txt: 'Veja nascer uma criança', n: 1, conta: (S) => S.stats.births || 0 },
   };
   Ro.POOL = POOL;
+  // 0.55: a versão completa (main.js liga) traz mais um pedido por dia; a Bênção dobra o Poder que entra por 10 minutos
+  Ro.completo = false;
+  Ro.BENCAO_SEG = 600; Ro.BENCAO_DIA = 3;
+  const QUANTOS = () => (Ro.completo ? 4 : 3);
 
   Ro.hoje = function (d) {
     d = d || new Date();
@@ -22990,12 +23033,12 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
   const diasEntre = (a, b) => Math.round((Date.UTC(...b.split('-').map((v, i) => +v - (i === 1 ? 1 : 0))) - Date.UTC(...a.split('-').map((v, i) => +v - (i === 1 ? 1 : 0)))) / 864e5);
   Ro.diasEntre = diasEntre;
   // sorteio fixo pela data e pela semente do mundo: o mesmo dia dá os mesmos pedidos, mesmo recarregando
-  function sorteia(S, dia) {
+  function sorteia(S, dia, q) {
     let h = 2166136261;
     for (const ch of dia + ':' + ((S.world && S.world.seed) || 0)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
     const ids = Object.keys(POOL).filter((k) => k !== 'nascer' || (S.stats.births || 0) > 0);   // nascer só depois do primeiro filho
     const out = [];
-    while (out.length < 3 && ids.length) { h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; out.push(ids.splice(h % ids.length, 1)[0]); }
+    while (out.length < q && ids.length) { h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; out.push(ids.splice(h % ids.length, 1)[0]); }
     return out;
   }
   const teto = (S) => (G.God && G.God.teto ? G.God.teto(S) : 100);
@@ -23012,9 +23055,13 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
     dia = dia || Ro.hoje();
     let r = S.rotina;
     if (!r) r = S.rotina = { dia: '', ultimoPresente: '', serie: 0, pedidos: [], bonus: false };
+    const novo = (id) => ({ id, base: POOL[id].conta(S), feito: false });
     if (r.dia !== dia) {
       r.dia = dia; r.bonus = false;
-      r.pedidos = sorteia(S, dia).map((id) => ({ id, base: POOL[id].conta(S), feito: false }));
+      r.pedidos = sorteia(S, dia, QUANTOS()).map(novo);
+    } else if (Ro.completo && r.pedidos.length === 3) {   // 0.55: virou versão completa no meio do dia: o quarto pedido entra
+      const id = sorteia(S, dia, 7).find((k) => !r.pedidos.some((p) => p.id === k));
+      if (id) r.pedidos.push(novo(id));
     }
     return r;
   };
@@ -23029,12 +23076,36 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
     return seguido ? (r.serie % 7) + 1 : 1;
   };
   Ro.valorPresente = (S, k) => Math.max(1, Math.round(teto(S) * PRESENTE[(k - 1) % 7]));
-  Ro.pegaPresente = function (S, dia) {
+  // vezes: 2 = em dobro (anúncio ou versão completa)
+  Ro.pegaPresente = function (S, dia, vezes) {
     dia = dia || Ro.hoje();
     if (!Ro.temPresente(S, dia)) return 0;
     const k = Ro.diaDaSerie(S, dia), r = S.rotina;
     r.serie = k; r.ultimoPresente = dia;
-    return ganha(S, PRESENTE[k - 1]);
+    if (vezes === 2) r.dobrado = dia;
+    return ganha(S, PRESENTE[k - 1] * (vezes === 2 ? 2 : 1));
+  };
+  // 0.55: quem já recebeu o presente simples ainda pode dobrar no mesmo dia (uma vez)
+  Ro.podeDobrar = (S, dia) => { dia = dia || Ro.hoje(); const r = Ro.estado(S, dia); return r.ultimoPresente === dia && r.dobrado !== dia; };
+  Ro.dobraPresente = function (S, dia) {
+    dia = dia || Ro.hoje();
+    if (!Ro.podeDobrar(S, dia)) return 0;
+    S.rotina.dobrado = dia;
+    return ganha(S, PRESENTE[(S.rotina.serie - 1) % 7]);
+  };
+
+  // ---------- 0.55: a hora da fé (no código, bencao; na tela não, para não confundir com o milagre Bênção): Poder em dobro por 10 minutos de jogo aberto e andando ----------
+  // o resto do tempo fica no save, em segundos de relógio; pausado ou fechado, não gasta (e o tempo fora não é abençoado)
+  const raiz = (S) => S.base || S;   // as outras tribos dividem o mesmo Deus
+  Ro.bencaoResta = (S) => { const r = S && raiz(S).rotina; return (r && r.bencao) || 0; };
+  Ro.abencoado = (S) => !S.safe && !S.resumido && Ro.bencaoResta(S) > 0;
+  Ro.abencoa = function (S) { const r = Ro.estado(raiz(S)); r.bencao = (r.bencao || 0) + Ro.BENCAO_SEG; return r.bencao; };
+  // dt em segundos de relógio, só com o mundo andando; devolve true no instante em que ela acaba
+  Ro.gastaBencao = function (S, dt) {
+    const r = raiz(S).rotina;
+    if (!r || !(r.bencao > 0)) return false;
+    r.bencao = Math.max(0, r.bencao - dt);
+    return r.bencao === 0;
   };
   // os pedidos de hoje, com o progresso
   Ro.pedidos = function (S, dia) {
@@ -23046,7 +23117,7 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
     }).filter(Boolean);
   };
   Ro.prontos = (S, dia) => Ro.pedidos(S, dia).filter((p) => p.pronto).length;
-  // recolhe o prêmio de um pedido cumprido; o terceiro traz o bônus junto
+  // recolhe o prêmio de um pedido cumprido; o último traz o bônus junto
   Ro.recolhe = function (S, id, dia) {
     const r = Ro.estado(S, dia);
     const p = r.pedidos.find((q) => q.id === id), q = Ro.pedidos(S, dia).find((x) => x.id === id);
@@ -30538,13 +30609,20 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
 
   function savePref() { try { globalThis.localStorage.setItem(KEY, JSON.stringify(pref)); } catch (e) { /* sem acesso */ } }
   A.ok = () => !!ctx && ctx.state === 'running';
+  // 0.55: um anúncio cobre a tela: o som cala sem mexer na preferência guardada
+  let coberto = false;
+  A.cobre = function (sim) {
+    coberto = !!sim; hidden = document.hidden || coberto;
+    if (!ctx) return;
+    if (hidden) ctx.suspend().catch(() => {}); else if (pref.on) ctx.resume().catch(() => {});
+  };
 
   // ---------- montagem (no primeiro gesto) ----------
   A.init = function () {
     const go = () => { A.unlock(); };
     for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, go, { passive: true });
     document.addEventListener('visibilitychange', () => {
-      hidden = document.hidden;
+      hidden = document.hidden || coberto;
       if (!ctx) return;
       if (hidden) ctx.suspend().catch(() => {}); else if (pref.on) ctx.resume().catch(() => {});
     });
@@ -32586,6 +32664,9 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
     $('#btn-menu').innerHTML = '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><rect y="1" width="16" height="2" fill="currentColor"/><rect y="6" width="16" height="2" fill="currentColor"/><rect y="11" width="16" height="2" fill="currentColor"/></svg>';
     $('#btn-menu').addEventListener('click', () => { $('#menu').hidden = !$('#menu').hidden; });
     $('#btn-rotina').addEventListener('click', () => UI.rotina());   // 0.54
+    $('#deus-bencao').addEventListener('click', () => { if (S && !S.base) UI.rotina(); });   // 0.55
+    $('#versao').textContent = 'v' + C.VERSION;
+    { const im = document.querySelector('.logo-img'), cai = () => im.remove(); if (im) { if (im.complete && !im.naturalWidth) cai(); else im.addEventListener('error', cai); } }   // 0.55: saiu do HTML por causa da CSP
     { // 0.54: o menu em abas
       const abas = document.querySelectorAll('.menu-abas [data-aba]'), partes = document.querySelectorAll('.menu-aba');
       const abre = (k) => { abas.forEach((b) => b.setAttribute('aria-selected', b.dataset.aba === k ? 'true' : 'false')); partes.forEach((p) => { p.hidden = p.dataset.aba !== k; }); };
@@ -32771,39 +32852,87 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
   function paintRotina() {
     const Ro = G.Rotina, bt = $('#btn-rotina');
     if (!bt) return;
-    if (!Ro || !S || S.base) { bt.hidden = true; return; }
+    if (!Ro || !S || S.base) { bt.hidden = true; if (Ro && S) pintaBencao(); return; }
     const n = Ro.avisos(S), b = bt.querySelector('.rotina-n');
     bt.hidden = false; b.hidden = !n; b.textContent = n; bt.classList.toggle('tem', n > 0);
-    if (!$('#modal-rotina').hidden) pintaRotina();
+    if (!$('#modal-rotina').hidden) pintaRotina(); else pintaBencao();
     const hoje = Ro.hoje();
     if (rotinaAberta !== hoje && Ro.temPresente(S) && !outroModal() && $('#menu').hidden) { rotinaAberta = hoje; UI.rotina(); }
   }
   function pintaRotina() {
     const Ro = G.Rotina, k = Ro.diaDaSerie(S), tem = Ro.temPresente(S), ps = Ro.pedidos(S);
-    const sig = k + ':' + tem + ':' + JSON.stringify(ps);
+    const Pr = UI.hooks.premio, full = !!(Pr && Pr.premium());
+    const dobra = !!Pr && (full || Pr.resta('presente', 1) > 0);
+    const sig = k + ':' + tem + ':' + full + dobra + Ro.podeDobrar(S) + ':' + JSON.stringify(ps);
+    pintaBencao();
     if (pintaRotina.sig === sig) return;
     pintaRotina.sig = sig;
     $('#rotina-serie').innerHTML = [1, 2, 3, 4, 5, 6, 7].map((d) => {
       const c = d < k || (d === k && !tem) ? 'ja' : d === k ? 'hoje' : '';
       return '<li class="' + c + (d === 7 ? ' grande' : '') + '"><span>Dia ' + d + '</span><b>+' + Ro.valorPresente(S, d) + '</b></li>';
     }).join('');
-    const pg = $('#rotina-pegar');
+    const pg = $('#rotina-pegar'), v = Ro.valorPresente(S, k), db = $('#rotina-dobro'), resta = Ro.podeDobrar(S);
     pg.disabled = !tem;
-    pg.textContent = tem ? 'Receber +' + Ro.valorPresente(S, k) + ' de Poder' : 'Presente de hoje recebido';
+    pg.textContent = tem ? 'Receber +' + (full ? v * 2 : v) + ' de Poder' : 'Presente de hoje recebido';
+    // 0.55: o presente em dobro, por anúncio (na versão completa já vem dobrado)
+    db.hidden = !dobra || (full ? tem || !resta : !tem && !resta);
+    db.textContent = full ? 'Dobrar o presente de hoje: +' + v : tem ? 'Ver um anúncio e receber +' + v * 2 : 'Ver um anúncio e ganhar mais +' + v;
     $('#rotina-pedidos').innerHTML = ps.map((p) => '<li class="' + (p.feito ? 'feito' : p.pronto ? 'pronto' : '') + '">' +
       '<div class="rotina-txt"><b>' + esc(p.txt) + '</b><span class="rotina-bar"><i style="width:' + (p.v / p.n * 100).toFixed(0) + '%"></i></span><small>' + p.v + ' de ' + p.n + '</small></div>' +
       (p.feito ? '<span class="rotina-ok">Feito</span>' : '<button type="button" class="btn btn-small' + (p.pronto ? ' btn-gold' : '') + '" data-ped="' + p.id + '"' + (p.pronto ? '' : ' disabled') + '>+' + p.premio + '</button>') + '</li>').join('');
-    $('#rotina-nota').textContent = S.rotina && S.rotina.bonus ? 'Os três pedidos de hoje foram cumpridos. Novos pedidos amanhã.' : 'Cumpra os três e ganhe um bônus. Novos pedidos amanhã.';
+    $('#rotina-nota').textContent = S.rotina && S.rotina.bonus ? 'Os pedidos de hoje foram cumpridos. Novos pedidos amanhã.' : 'Cumpra ' + (ps.length > 3 ? 'os quatro' : 'os três') + ' e ganhe um bônus. Novos pedidos amanhã.';
   }
+  // 0.55: a Bênção (Poder em dobro por 10 minutos) na janela do dia e o relógio dela no painel de Deus
+  const relogio = (s) => Math.floor(Math.ceil(s) / 60) + ':' + pad(Math.ceil(s) % 60);
+  function pintaBencao() {
+    const Ro = G.Rotina, Pr = UI.hooks.premio, box = $('#rotina-bencao');
+    if (!Ro || !S) return;
+    const seg = Ro.bencaoResta(S), on = seg > 0;
+    const li = $('#deus-bencao');
+    li.hidden = !(on || (Pr && !S.base));
+    setText(li.querySelector('span'), on ? 'Hora da fé: Poder em dobro, ' + relogio(seg) : 'Hora da fé: Poder em dobro por 10 min');
+    li.classList.toggle('on', on);
+    if (!box || $('#modal-rotina').hidden) return;
+    box.hidden = !Pr && !on;
+    if (box.hidden) return;
+    const n = Pr ? Pr.resta('bencao', Ro.BENCAO_DIA) : 0, bt = $('#bencao-pegar');
+    box.classList.toggle('on', on);
+    setText($('#bencao-txt'), on ? 'Faltam ' + relogio(seg) + '. Só conta com o mundo andando.' : 'O Poder que nasce da fé vem em dobro por 10 minutos, contados só com o mundo andando.');
+    bt.disabled = on || !(n > 0);
+    setText(bt, on ? 'Valendo' : !Pr ? '' : Pr.premium() ? 'Começar' : n > 0 ? 'Ver um anúncio e começar' : 'Volta amanhã');
+    setText($('#bencao-resta'), Pr && !Pr.premium() ? (n === 1 ? 'Resta 1 hoje.' : n ? 'Restam ' + n + ' hoje.' : 'As três de hoje já foram.') : '');
+  }
+  // a versão completa: o selo e os convites (título e janela do dia)
+  UI.completo = function (tem) {
+    const Pr = UI.hooks.premio;
+    document.body.classList.toggle('completo', tem);
+    document.querySelectorAll('.link-completo').forEach((a) => {
+      a.hidden = !Pr;
+      if (!Pr) return;
+      a.textContent = tem ? 'Versão completa' : a.dataset.txt;
+      if (tem) a.removeAttribute('href'); else a.href = Pr.lojaCompleto();
+    });
+    if (S) { pintaRotina.sig = ''; paintRotina(); }
+  };
   UI.rotina = function () {
     const Ro = G.Rotina;
     if (!Ro || !S) return;
+    $('#modal-rotina').hidden = false;
     pintaRotina.sig = '';
     pintaRotina();
+    const Pr = UI.hooks.premio, full = () => !!(Pr && Pr.premium());
     const repinta = () => { pintaRotina.sig = ''; pintaRotina(); paintRotina(); };
-    $('#rotina-pegar').onclick = () => { const n = Ro.pegaPresente(S); if (n) UI.toast('Presente do dia: +' + n + ' de Poder.', 'god'); repinta(); };
+    $('#rotina-pegar').onclick = () => { const n = Ro.pegaPresente(S, null, full() ? 2 : 1); if (n) { UI.toast('Presente do dia: +' + n + ' de Poder.', 'god'); UI.hooks.guarda(); } repinta(); };
+    // o mundo pode ter sido trocado enquanto o anúncio passava: o prêmio vai para o mundo que pediu
+    const pede = (o, da) => { const M = S; Pr.assistir(o).then((ok) => { if (ok && M === S) { da(); UI.hooks.guarda(); } if (S) repinta(); }); };
+    $('#rotina-dobro').onclick = () => pede({ id: 'presente', limite: 1, titulo: 'Presente em dobro', premio: 'O presente de hoje vem em dobro', botao: 'Receber em dobro' }, () => {
+      const n = Ro.temPresente(S) ? Ro.pegaPresente(S, null, 2) : Ro.dobraPresente(S);
+      if (n) UI.toast('Presente em dobro: +' + n + ' de Poder.', 'god');
+    });
+    $('#bencao-pegar').onclick = () => pede({ id: 'bencao', limite: Ro.BENCAO_DIA, titulo: 'Hora da fé', premio: 'Poder em dobro por 10 minutos', botao: 'Começar a hora da fé' }, () => {
+      Ro.abencoa(S); UI.toast('A hora da fé começou: o Poder vem em dobro por 10 minutos.', 'god');
+    });
     $('#rotina-pedidos').onclick = (e) => { const b = e.target.closest('[data-ped]'); if (!b) return; const n = Ro.recolhe(S, b.dataset.ped); if (n) UI.toast('Pedido cumprido: +' + n + ' de Poder.', 'god'); repinta(); };
-    $('#modal-rotina').hidden = false;
   };
 
   UI.update = function (now, force) {
@@ -34960,6 +35089,32 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
   let follow = null;                                     // quem a câmera segue (veja setFollow)
   const rng = new G.RNG((Date.now() ^ 0x5bd1e995) >>> 0);
 
+  // 0.55: anúncio com prêmio e versão completa (js/recompensa.js, cópia do módulo comum do Brasa). Sem ele, o jogo segue igual.
+  const Premio = globalThis.Recompensa || null;
+  // o anúncio cobre a tela: o mundo para (o laço olha anuncio) e o som cala; depois tudo volta como estava
+  let anuncio = false;
+  function cobre(sim) {
+    anuncio = sim; acc = 0; lastT = 0;
+    if (G.Audio) G.Audio.cobre(sim);
+  }
+  function ligaPremio() {
+    if (!Premio) return;
+    const muda = (tem) => { G.Rotina.completo = !!tem; UI.completo(!!tem); };
+    Premio.iniciar({ jogo: 'gods', nome: 'Gods', completo: 'gods-completo', preco: 'R$ 9,99', pausar: cobre });
+    Premio.aoMudar(muda); muda(Premio.premium());
+  }
+  // 0.55: o servidor tem versão mais nova? A tela de título se recarrega sozinha (uma vez por versão), sem tocar em mundo aberto
+  function confereVersao() {
+    if (!/^https?:$/.test(location.protocol)) return;
+    if (/[?&]atualizar=/.test(location.search)) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]atualizar=[^&]*/, '').replace(/^&/, '?') + location.hash);
+    fetch('versao.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).then(({ v }) => {
+      if (!v || v === C.VERSION || mode !== 'title') return;
+      if (sessionStorage.getItem('gods.atualizou') === v) return;
+      sessionStorage.setItem('gods.atualizou', v);
+      location.replace(location.pathname + '?atualizar=' + v + (location.search ? '&' + location.search.slice(1) : '') + location.hash);
+    }).catch(() => {});
+  }
+
   function setMode(m) {
     mode = m;
     document.body.dataset.mode = m;
@@ -36130,7 +36285,7 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
     // quem digita num campo (ou escolhe numa lista) não aperta atalho; nem quem usa um atalho do navegador (Ctrl+R...)
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (mode !== 'game') return;
+    if (mode !== 'game' || anuncio) return;
     if (G.Olhos && S && G.Olhos.tecla(S, e)) return;   // 0.51: no corpo de alguém, as teclas andam e agem
     const k = e.key.toLowerCase();
     // posicionando uma obra: as setas levam o fantasma um tile (WASD segue mexendo o mapa) e Enter confirma
@@ -36206,8 +36361,9 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
     } else if (mode === 'site') {
       if (siteWorld) R.draw(null, 1, now, siteWorld);
     } else if (S) {
-      if (mode === 'game' && speed > 0 && !holdSim && now >= R.pausaAte) {   // 0.42: a pausa do golpe congela o mundo um instante
+      if (mode === 'game' && speed > 0 && !holdSim && !anuncio && now >= R.pausaAte) {   // 0.42: a pausa do golpe congela o mundo um instante
         acc += dt * (C.DAY_MIN / C.REAL_SEC_PER_DAY) * C.SPEEDS[speed];
+        if (G.Rotina.gastaBencao(S, dt)) UI.toast('A hora da fé acabou: o Poder volta ao ritmo de sempre.', '');   // 0.55
         // 0.14: a simulação tem um tanto de tempo por quadro (como nos jogos de cidade): se a aldeia é grande demais para a
         // velocidade pedida, o mundo anda o que dá e a tela segue fluida, em vez de travar tentando alcançar
         const t0 = performance.now();
@@ -36281,6 +36437,8 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
       getSpeed: () => speed,
       placing: () => (placing && !placing.custom ? placing.type : null),   // a obra nova que está sendo posicionada (acende o botão dela)
       save: () => { save(true); },
+      guarda: () => save(false),   // 0.55: depois de um prêmio, sem esperar o minuto
+      premio: Premio,
       toTitle: () => { save(true); S = null; showTitle(); },
       // 0.28: as tribos (criar, olhar por outra, sonho de irmandade e boato de discórdia)
       tribo: (acao, i, j) => {
@@ -36327,6 +36485,7 @@ body.tema-claro .prayers li button { background: #ffeede; border-color: #efc6a8;
         UI.birth(baby, () => { setSpeed(before || 1); save(); });
       },
     });
+    ligaPremio(); confereVersao();
     window.addEventListener('resize', () => { R.resize(); positionHint(); if (mode === 'site' && siteWorld) R.cam.zoom = Math.max(0.08, R.fitZoom(siteWorld)); });
     const c = $('#view');
     c.addEventListener('pointerdown', onDown);
